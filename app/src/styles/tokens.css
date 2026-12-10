@@ -25,7 +25,7 @@
   /* navegação */
   --rail: #FBF9F5; --rail-ink: #062B3A; --rail-muted: #5E6B72; --rail-hover: #EFEBE4;
   /* tipografia */
-  --serif: var(--font-bodoni), "Bodoni Moda", "Didot", Georgia, serif;   /* só títulos */
+  --serif: var(--sans);   /* o protótipo final usa só a sans (Acumin) também nos títulos */
   --sans: var(--font-archivo), "Archivo", "Helvetica Neue", system-ui, sans-serif; /* texto e números (tabular-nums) */
   /* forma e movimento (Emil Kowalski) */
   --r-lg: 14px; --r-md: 10px;

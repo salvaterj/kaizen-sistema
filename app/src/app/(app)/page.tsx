@@ -156,18 +156,18 @@ export default async function Hoje() {
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
-      <h1 className="text-3xl">O meu trabalho</h1>
+      <h1>O meu trabalho</h1>
       <p className="mt-2 text-sm text-muted">{linhas.filter((linha) => !linha.discreta).reduce((total, linha) => total + linha.itens.length, 0)} assuntos a acompanhar · {sessao.user.nome} · {new Intl.DateTimeFormat("pt-PT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Lisbon" }).format(new Date())}</p>
-      <nav aria-label="Vista" className="mt-4 flex gap-2">
-        <span aria-current="page" className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-on-primary">Hoje</span>
-        <Link href="/tarefas" className="inline-flex min-h-11 items-center rounded-md bg-surface px-4 text-sm font-medium text-muted shadow-elev active:scale-[.97]">As minhas tarefas ({tarefasAbertas})</Link>
+      <nav aria-label="Vista" className="work-tabs">
+        <span aria-current="page">Hoje</span>
+        <Link href="/tarefas">As minhas tarefas ({tarefasAbertas})</Link>
       </nav>
-      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
-        <section className="rounded-lg bg-surface p-5 shadow-elev">
-          <h2 className="mb-3 text-xl">O que precisa de atenção</h2>
+      <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
+        <section className="rounded-lg bg-surface p-4 shadow-elev">
+          <h2 className="mb-2">O que precisa de atenção</h2>
           <div className="divide-y divide-line">
             {linhas.map((linha) => (
-              <details key={linha.titulo} open={linha.itens.length > 0 && (linha.titulo === "As minhas tarefas atrasadas" || linha.titulo === "As minhas tarefas para hoje") || undefined} className="group py-2">
+              <details key={linha.titulo} open={linha.itens.length > 0 && (linha.titulo === "As minhas tarefas atrasadas" || linha.titulo === "As minhas tarefas para hoje") || undefined} className="group py-1">
                 <summary className={`flex cursor-pointer items-center gap-3 text-sm ${linha.itens.length ? "font-semibold" : "text-muted"}`}>
                   <span className={`inline-flex h-7 min-w-7 items-center justify-center rounded-md px-1 text-xs ${linha.itens.length && !linha.discreta ? "bg-red-bg text-red" : "bg-sunk text-muted"}`}>{linha.itens.length}</span>
                   <span className="flex-1">{linha.titulo}</span><span aria-hidden>›</span>
@@ -184,7 +184,7 @@ export default async function Hoje() {
             ))}
           </div>
         </section>
-        <div className="grid gap-4">
+        <div className="grid gap-3">
           <CartaoProximos eventos={proximos.map((e) => ({ id: e.id, data: dataDiaMes(e.dataInicio), titulo: [e.cliente.nome, e.ocasiao].filter(Boolean).join(" · "), secundaria: linhaSecundaria(e.horario, e.hora, e.pessoas), estado: estadoDossie(e, hoje), portoes: portoesFeitos(e) }))} />
           <CartaoRotina feitas={rotinaFeitas} total={idsRotinaDiaria.length} />
           <CartaoMeta {...dadosMeta} />
@@ -202,6 +202,12 @@ export default async function Hoje() {
               aviso={resultados.margem.semCustos ? `${resultados.margem.semCustos} ${resultados.margem.semCustos === 1 ? "serviço sem custos lançados" : "serviços sem custos lançados"}: a margem pode estar sobrestimada.` : undefined}
             />
           )}
+          <div className="flex flex-wrap gap-2">
+            <Link href="/dossies/novo" className="rounded-md bg-primary px-3 text-sm font-medium text-on-primary">Novo dossiê</Link>
+            <Link href="/tarefas?nova=1" className="inline-flex min-h-8 items-center rounded-md bg-surface px-3 text-sm font-medium shadow-elev">Nova tarefa</Link>
+            <Link href="/pipeline?novo=1" className="inline-flex min-h-8 items-center rounded-md bg-surface px-3 text-sm font-medium shadow-elev">Novo lead</Link>
+            <Link href="/clientes/novo" className="inline-flex min-h-8 items-center rounded-md bg-surface px-3 text-sm font-medium shadow-elev">Novo cliente</Link>
+          </div>
         </div>
       </div>
     </main>

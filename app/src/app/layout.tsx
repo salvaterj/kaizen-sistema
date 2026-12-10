@@ -1,7 +1,7 @@
 import "~/styles/globals.css";
 
 import { type Metadata, type Viewport } from "next";
-import { Archivo, Bodoni_Moda } from "next/font/google";
+import { Archivo } from "next/font/google";
 
 import { TRPCReactProvider } from "~/trpc/react";
 
@@ -17,14 +17,9 @@ export const viewport: Viewport = {
 
 // next/font descarrega as fontes no build e serve-as a partir da app:
 // o navegador nunca fala com o Google (RGPD).
-const bodoni = Bodoni_Moda({
-  subsets: ["latin"],
-  weight: ["400", "500"],
-  variable: "--font-bodoni",
-});
 const archivo = Archivo({
   subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: ["400", "500", "600", "700"],
   variable: "--font-archivo",
 });
 
@@ -32,7 +27,7 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="pt-PT" className={`${bodoni.variable} ${archivo.variable}`}>
+    <html lang="pt-PT" className={archivo.variable}>
       <body>
         <TRPCReactProvider>{children}</TRPCReactProvider>
       </body>

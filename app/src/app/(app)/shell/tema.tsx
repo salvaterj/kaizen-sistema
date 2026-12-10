@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-export function Tema() {
+export function Tema({ className }: { className?: string }) {
   const [escuro, setEscuro] = useState(false);
   useEffect(() => {
     try {
@@ -13,7 +13,7 @@ export function Tema() {
       document.documentElement.dataset.theme = "light";
     }
   }, []);
-  return <button type="button" className="rounded-md px-3 py-2 text-sm text-muted hover:bg-sunk" onClick={() => {
+  return <button type="button" className={className} onClick={() => {
     const proximo = !escuro;
     setEscuro(proximo);
     document.documentElement.dataset.theme = proximo ? "dark" : "light";

@@ -21,8 +21,8 @@ function Barra({ fracao }: { fracao: number }) {
 export function CartaoMeta(d: DadosMeta) {
   const semMeta = d.modo === "equipa" ? d.fracao === null : d.metaFaturacao === null && d.metaServicos === null;
   return (
-    <section className="rounded-lg bg-surface p-5 shadow-elev">
-      <h2 className="text-lg">Meta de {d.mes}{d.fracao !== null && ` · ${pct(d.fracao)}`}</h2>
+    <section className="rounded-lg bg-surface p-4 shadow-elev">
+      <h2>Meta de {d.mes}{d.fracao !== null && ` · ${pct(d.fracao)}`}</h2>
       {semMeta ? (
         <p className="mt-2 text-sm text-muted">
           Sem meta definida este mês.{" "}

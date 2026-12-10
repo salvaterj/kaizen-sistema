@@ -17,8 +17,8 @@ const tom: Record<EstadoDossie, string> = {
 
 export function CartaoProximos({ eventos }: { eventos: EventoProximo[] }) {
   return (
-    <section className="rounded-lg bg-surface p-5 shadow-elev">
-      <h2 className="text-xl">Próximos eventos</h2>
+    <section className="rounded-lg bg-surface p-4 shadow-elev">
+      <h2>Próximos eventos</h2>
       {eventos.length ? (
         <ul className="mt-2 divide-y divide-line">
           {eventos.map((e) => (
