@@ -1,8 +1,35 @@
-import { diasEntre } from "./numero";
+import { diasEntre, num, type Valor } from "./numero";
 
 export type EstadoCliente = "Novo" | "Ativo" | "Em risco" | "Inativo";
 
 export const LIMITES_CLIENTE_PADRAO = { ativoDias: 180, riscoDias: 365 } as const;
+
+type EventoCliente = { fase: string; dataInicio: Date; valorVendido?: Valor };
+
+function contaParaCarteira(evento: EventoCliente, hoje: Date) {
+  return evento.fase === "CONFIRMADO" && evento.dataInicio <= hoje;
+}
+
+export function resumoCliente(
+  eventos: readonly EventoCliente[],
+  hoje: Date,
+  limites: { ativoDias: number; riscoDias: number } = LIMITES_CLIENTE_PADRAO,
+) {
+  const realizados = eventos.filter((evento) => contaParaCarteira(evento, hoje));
+  const ultimo = realizados.reduce<Date | null>(
+    (data, evento) => data && data >= evento.dataInicio ? data : evento.dataInicio,
+    null,
+  );
+  const receita = realizados.reduce((total, evento) => total + num(evento.valorVendido), 0);
+  return {
+    estado: estadoCliente(ultimo, hoje, limites),
+    servicos: realizados.length,
+    ultimo,
+    diasDesde: ultimo ? diasEntre(hoje, ultimo) : null,
+    receita,
+    ticket: realizados.length ? receita / realizados.length : null,
+  };
+}
 
 /** Estado do cliente (§4) a partir da data do último evento contado. */
 export function estadoCliente(
@@ -31,7 +58,7 @@ export function contarCarteira(
 ): Carteira {
   const ultimo = new Map<string, number>();
   for (const e of eventos) {
-    if (e.fase !== "CONFIRMADO" || e.dataInicio.getTime() > hoje.getTime()) continue;
+    if (!contaParaCarteira(e, hoje)) continue;
     const t = e.dataInicio.getTime();
     if (t > (ultimo.get(e.clienteId) ?? -Infinity)) ultimo.set(e.clienteId, t);
   }
