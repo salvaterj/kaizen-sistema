@@ -30,7 +30,7 @@ function Linha({
 }) {
   const t = tarefa;
   const prazo = situacaoTarefa(t, hoje);
-  const parent = t.parent && (membro.papel === "DIRECAO" || t.parent.responsavelId === membro.id) ? t.parent : null;
+  const parent = t.parent && (membro.papel !== "LEITURA" || t.parent.responsavelId === membro.id) ? t.parent : null;
   const classePrazo = prazo === "Atrasada" ? "bg-red-bg text-red" : "bg-[var(--amber-bg)] text-[var(--amber)]";
   return (
     <li id={`tarefa-${t.id}`} className="grid scroll-mt-20 grid-cols-[auto_1fr] items-start gap-x-3 gap-y-1 py-2.5 sm:grid-cols-[auto_1fr_auto]">
@@ -198,7 +198,7 @@ export default async function Tarefas({ searchParams }: { searchParams: Promise<
       select: selecao,
     }),
     equipa ? db.membro.findMany({
-      where: membro.papel === "DIRECAO" ? {} : { id: membro.id },
+      where: membro.papel !== "LEITURA" ? {} : { id: membro.id },
       select: { id: true, nome: true, funcao: true, ativo: true },
       orderBy: { nome: "asc" },
     }) : [],

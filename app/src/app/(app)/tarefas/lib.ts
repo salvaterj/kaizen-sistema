@@ -16,7 +16,7 @@ export const prazos = [
 ] as const;
 
 export function tarefasVisiveis(membro: { id: string; papel: Papel }): Prisma.TarefaWhereInput {
-  return membro.papel === "DIRECAO" ? {} : { responsavelId: membro.id };
+  return membro.papel === "LEITURA" ? { responsavelId: membro.id } : {};
 }
 
 export function filtroPrazo(prazo: string | undefined, hoje: Date): Prisma.TarefaWhereInput {
