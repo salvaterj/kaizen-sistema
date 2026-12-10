@@ -59,7 +59,7 @@ Fase de teste de 30 dias, com a URL pública gerada pelo Easypanel e o Supabase 
 **2. Easypanel** → Create Service → App:
 - Source: GitHub, repositório privado `salvaterj/kaizen-sistema`, branch `main`.
 - Build: **Dockerfile**, na raiz do repositório (`/Dockerfile`, caminho de build `/`, sem mexer em nada). O Dockerfile copia só a pasta `app/`.
-- Porta do domínio: **3000**. HTTPS automático no domínio gerado pelo Easypanel.
+- Porta do domínio: a que a app escuta, que o Easypanel define em `PORT` (por omissão **80**; confirmar no log: `Local: http://localhost:80`). HTTPS automático no domínio gerado.
 - Environment: colar o conteúdo do `app/.env` local, ajustando `AUTH_URL` ao domínio gerado (tabela abaixo). O `.env` nunca vai para o git.
 
 | Variável | Valor |

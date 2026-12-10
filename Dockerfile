@@ -31,7 +31,8 @@ COPY --chown=node:node app/prisma ./prisma
 COPY --chown=node:node app/public ./public
 COPY --chown=node:node app/src/env.js ./src/env.js
 USER node
+# A porta vem de PORT (o Easypanel injeta PORT=80); o domínio do Easypanel tem de apontar para a mesma.
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
-  CMD node -e "fetch('http://127.0.0.1:3000/api/saude').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||3000)+'/api/saude').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 CMD ["npm", "run", "start:prod"]
