@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { contarCarteira, estadoCliente } from "./cliente";
+import { contarCarteira, estadoCliente, resumoCliente } from "./cliente";
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
 const hoje = d("2026-12-09");
@@ -37,5 +37,26 @@ describe("contarCarteira", () => {
   it("evento hoje conta; lista vazia dá zeros", () => {
     expect(contarCarteira(["a"], [ev("a", "2026-12-09")], hoje).ativos).toBe(1);
     expect(contarCarteira([], [], hoje)).toEqual({ total: 0, novos: 0, ativos: 0, emRisco: 0, inativos: 0 });
+  });
+});
+
+describe("resumoCliente", () => {
+  it("agrega só os serviços confirmados até hoje, incluindo os que ainda não têm valor", () => {
+    const resumo = resumoCliente([
+      { fase: "CONFIRMADO", dataInicio: hoje },
+      { fase: "CONFIRMADO", dataInicio: d("2026-12-06"), valorVendido: "320.00" },
+      { fase: "CONFIRMADO", dataInicio: d("2026-12-10"), valorVendido: 400 },
+      { fase: "CANCELADO", dataInicio: hoje, valorVendido: 800 },
+      { fase: "PRE_DOSSIE", dataInicio: hoje, valorVendido: 1600 },
+    ], hoje);
+    expect(resumo).toEqual({
+      estado: "Ativo", servicos: 2, ultimo: hoje, diasDesde: 0, receita: 320, ticket: 160,
+    });
+  });
+
+  it("não calcula um ticket para um cliente sem serviços", () => {
+    expect(resumoCliente([], hoje)).toMatchObject({
+      estado: "Novo", servicos: 0, receita: 0, ticket: null, ultimo: null, diasDesde: null,
+    });
   });
 });
