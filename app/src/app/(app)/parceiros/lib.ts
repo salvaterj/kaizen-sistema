@@ -2,11 +2,12 @@ import "server-only";
 import { redirect } from "next/navigation";
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
+import { membroEmCache } from "~/server/membro-cache";
 
 export async function acessoOperacional() {
   const session = await auth();
   if (!session?.user.membroId) redirect("/entrar");
-  const membro = await db.membro.findUnique({ where: { id: session.user.membroId }, select: { ativo: true, papel: true } });
+  const membro = await membroEmCache(session.user.membroId);
   if (!membro?.ativo) redirect("/entrar");
   if (membro.papel === "LEITURA") redirect("/");
 }

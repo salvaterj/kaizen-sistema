@@ -3,11 +3,12 @@ import { redirect } from "next/navigation";
 import { env } from "~/env";
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
+import { membroEmCache } from "~/server/membro-cache";
 
 export async function membroAtual() {
   const sessao = await auth();
   if (!sessao?.user.membroId) redirect("/entrar");
-  const membro = await db.membro.findUnique({ where: { id: sessao.user.membroId }, select: { id: true, papel: true, ativo: true } });
+  const membro = await membroEmCache(sessao.user.membroId);
   if (!membro?.ativo) redirect("/entrar");
   return membro;
 }
@@ -30,7 +31,7 @@ export const tipos = { ORCAMENTO: "Orçamento", MENU: "Menu", COMPROVATIVO: "Com
 export async function membroAtivo() {
   const sessao = await auth();
   if (!sessao?.user.membroId) return null;
-  const membro = await db.membro.findUnique({ where: { id: sessao.user.membroId }, select: { id: true, papel: true, ativo: true } });
+  const membro = await membroEmCache(sessao.user.membroId);
   return membro?.ativo ? membro : null;
 }
 

@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
 import { apagarCusto, guardarCusto } from "./actions";
+import { membroEmCache } from "~/server/membro-cache";
 
 export const metadata = { title: "Custos" };
 export const dynamic = "force-dynamic";
@@ -33,7 +34,7 @@ function Campos({ eventos, fornecedores, custo, eventoSelecionado }: { eventos: 
 export default async function Custos({ searchParams }: { searchParams: Promise<{ evento?: string; erro?: string; guardado?: string; apagado?: string }> }) {
   const session = await auth();
   if (!session?.user.membroId || session.user.papel !== "DIRECAO") redirect("/");
-  const membro = await db.membro.findUnique({ where: { id: session.user.membroId }, select: { ativo: true, papel: true } });
+  const membro = await membroEmCache(session.user.membroId);
   if (!membro?.ativo || membro.papel !== "DIRECAO") redirect("/");
   const params = await searchParams;
   const [eventos, fornecedores, categorias, custos] = await Promise.all([

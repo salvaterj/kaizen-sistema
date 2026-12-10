@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
 import { guardarFornecedor, apagarFornecedor } from "./actions";
+import { membroEmCache } from "~/server/membro-cache";
 const input = "mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm";
 type Fornecedor = { id: string; nome: string; categoria: string | null; contacto: string | null; telefone: string | null; email: string | null; notas: string | null };
 function Formulario({ f, categorias }: { f?: Fornecedor; categorias: string[] }) { return <form action={guardarFornecedor} className="mt-4 grid gap-3 sm:grid-cols-2">{f && <input type="hidden" name="id" value={f.id} />}
@@ -10,7 +11,7 @@ function Formulario({ f, categorias }: { f?: Fornecedor; categorias: string[] })
   <label>Contacto<input className={input} name="contacto" maxLength={200} defaultValue={f?.contacto ?? ""} /></label><label>Telefone<input className={input} name="telefone" maxLength={100} defaultValue={f?.telefone ?? ""} /></label><label>Email<input className={input} name="email" type="email" maxLength={254} defaultValue={f?.email ?? ""} /></label><label className="sm:col-span-2">Notas<textarea className={input} name="notas" maxLength={5000} defaultValue={f?.notas ?? ""} /></label><div><button className="rounded-md bg-stone-900 px-4 py-2 text-sm text-white">Guardar</button></div></form>; }
 export default async function Fornecedores({ searchParams }: { searchParams: Promise<{ erro?: string; guardado?: string }> }) {
   const s = await auth(); if (!s?.user.membroId) redirect("/entrar");
-  const m = await db.membro.findUnique({ where: { id: s.user.membroId }, select: { ativo: true, papel: true } }); if (!m?.ativo) redirect("/entrar"); if (m.papel === "LEITURA") redirect("/");
+  const m = await membroEmCache(s.user.membroId); if (!m?.ativo) redirect("/entrar"); if (m.papel === "LEITURA") redirect("/");
   const direcao = m.papel === "DIRECAO", params = await searchParams;
   const [fornecedores, categorias, totais] = await Promise.all([
     db.fornecedor.findMany({ select: { id: true, nome: true, categoria: true, contacto: true, telefone: true, email: true, notas: true, _count: { select: { eventos: true } } }, orderBy: { nome: "asc" } }),

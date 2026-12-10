@@ -3,9 +3,10 @@ import { auth } from "~/server/auth";
 import { db } from "~/server/db";
 import { marcarRotina } from "./actions";
 import { ROTINA, periodo } from "./dados";
+import { membroEmCache } from "~/server/membro-cache";
 export default async function Rotina({ searchParams }: { searchParams: Promise<{ erro?: string }> }) {
   const session = await auth();
-  const membro = session?.user.membroId ? await db.membro.findUnique({ where: { id: session.user.membroId }, select: { id: true, ativo: true, papel: true } }) : null;
+  const membro = session?.user.membroId ? await membroEmCache(session.user.membroId) : null;
   if (!membro?.ativo) redirect("/entrar");
   if (membro.papel === "LEITURA") redirect("/tarefas");
   const agora = new Date(), checks = await db.rotinaCheck.findMany({ where: { membroId: membro.id }, select: { tarefaId: true, periodo: true } });

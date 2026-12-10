@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
 import { guardarDefinicoes } from "./actions";
+import { membroEmCache } from "~/server/membro-cache";
 
 const parametros = [
   ["ativoDias", "Cliente ativo até (dias)", "180"], ["riscoDias", "Cliente em risco até (dias)", "365"],
@@ -18,7 +19,7 @@ const listas = [
 export default async function Definicoes({ searchParams }: { searchParams: Promise<{ erro?: string; guardado?: string }> }) {
   const session = await auth();
   if (!session?.user.membroId) redirect("/entrar");
-  const membro = await db.membro.findUnique({ where: { id: session.user.membroId }, select: { ativo: true, papel: true } });
+  const membro = await membroEmCache(session.user.membroId);
   if (!membro?.ativo) redirect("/entrar");
   if (membro.papel !== "DIRECAO") redirect("/");
   const [config, opcoes, params] = await Promise.all([db.parametro.findMany(), db.listaOpcao.findMany({ orderBy: { ordem: "asc" } }), searchParams]);

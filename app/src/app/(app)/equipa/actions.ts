@@ -7,6 +7,7 @@ import { z } from "zod";
 
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
+import { esquecerMembros } from "~/server/membro-cache";
 
 const membroSchema = z.object({
   nome: z.string().trim().min(1).max(120),
@@ -84,6 +85,7 @@ export async function guardarMembro(formData: FormData) {
       erro = "inesperado";
     }
   }
+  esquecerMembros();
   if (erro) redirect(`/equipa?erro=${erro}`);
   revalidatePath("/equipa");
   redirect("/equipa?guardado=1");

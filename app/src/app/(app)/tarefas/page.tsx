@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
 import { apagarTarefa, concluirTarefa, guardarTarefa } from "./actions";
+import { membroEmCache } from "~/server/membro-cache";
 
 const input = "mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm";
 const button = "rounded-md border border-stone-300 px-3 py-2 text-sm font-medium hover:bg-stone-100";
@@ -33,7 +34,7 @@ function Linha({ t, membros, clientes, eventos, atual, editar, abrir }: { t: Tar
 export default async function Tarefas({ searchParams }: { searchParams: Promise<{ tab?: string; erro?: string; guardado?: string; abrir?: string; evento?: string; cliente?: string }> }) {
   const session = await auth();
   if (!session?.user.membroId) redirect("/entrar");
-  const membro = await db.membro.findUnique({ where: { id: session.user.membroId }, select: { id: true, ativo: true, papel: true } });
+  const membro = await membroEmCache(session.user.membroId);
   if (!membro?.ativo) redirect("/entrar");
   const editar = membro.papel !== "LEITURA";
   const params = await searchParams;

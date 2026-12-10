@@ -3,12 +3,13 @@ import { redirect } from "next/navigation";
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
 import { guardarMeta } from "./actions";
+import { membroEmCache } from "~/server/membro-cache";
 
 const eur = (n: number) => new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(n);
 const pct = (a: number, b: number) => b ? `${(100*a/b).toFixed(1).replace(".", ",")}%` : "—";
 export default async function Metas({ searchParams }: { searchParams: Promise<{ ano?: string; erro?: string; guardado?: string }> }) {
   const session = await auth();
-  const membro = session?.user.membroId ? await db.membro.findUnique({ where: { id: session.user.membroId }, select: { ativo: true, papel: true } }) : null;
+  const membro = session?.user.membroId ? await membroEmCache(session.user.membroId) : null;
   if (!membro?.ativo) redirect("/entrar");
   if (membro.papel !== "DIRECAO") redirect("/");
   const p = await searchParams, atual = Number(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Lisbon", year: "numeric" }).format(new Date()));

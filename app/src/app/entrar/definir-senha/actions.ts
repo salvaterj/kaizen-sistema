@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { db } from "~/server/db";
 import { hashSenha, hashToken } from "~/server/auth/password";
+import { esquecerMembros } from "~/server/membro-cache";
 
 export async function definirSenha(formData: FormData) {
   const token = String(formData.get("token") ?? "");
@@ -34,6 +35,7 @@ export async function definirSenha(formData: FormData) {
     await tx.membro.update({ where: { id: registro.membroId }, data: { senhaHash, sessaoVersao: { increment: 1 }, tentativas: 0, bloqueadoAte: null } });
     return true;
   }, { timeout: 30000, maxWait: 10000 });
+  esquecerMembros();
   if (!sucesso) redirect("/entrar/definir-senha?erro=link");
   redirect("/entrar?senha=1");
 }

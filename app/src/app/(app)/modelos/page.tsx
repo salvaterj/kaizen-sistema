@@ -3,11 +3,12 @@ import { auth } from "~/server/auth";
 import { db } from "~/server/db";
 import { apagarModelo, guardarModelo } from "./actions";
 import { Copiar } from "./copiar";
+import { membroEmCache } from "~/server/membro-cache";
 const input = "mt-1 w-full rounded border border-stone-300 p-2";
 function Formulario({ modelo }: { modelo?: { id: string; titulo: string; texto: string } }) { return <form action={guardarModelo} className="mt-3 space-y-3">{modelo && <input type="hidden" name="id" value={modelo.id}/>}<label className="block text-sm">Título<input className={input} name="titulo" required maxLength={200} defaultValue={modelo?.titulo}/></label><label className="block text-sm">Texto<textarea className={input} name="texto" required maxLength={10000} rows={6} defaultValue={modelo?.texto}/></label><button className="rounded bg-stone-900 px-4 py-2 text-sm text-white">Guardar</button></form>; }
 export default async function Modelos({ searchParams }: { searchParams: Promise<{ erro?: string; guardado?: string }> }) {
   const session = await auth();
-  const membro = session?.user.membroId ? await db.membro.findUnique({ where: { id: session.user.membroId }, select: { ativo: true, papel: true } }) : null;
+  const membro = session?.user.membroId ? await membroEmCache(session.user.membroId) : null;
   if (!membro?.ativo) redirect("/entrar");
   if (membro.papel === "LEITURA") redirect("/tarefas");
   const modelos = await db.modeloMensagem.findMany({ orderBy: [{ ordem: "asc" }, { titulo: "asc" }] }), p = await searchParams, editar = true;

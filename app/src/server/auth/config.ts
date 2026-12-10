@@ -4,6 +4,7 @@ import { z } from "zod";
 import type { Papel } from "@prisma/client";
 
 import { db } from "~/server/db";
+import { membroEmCache } from "~/server/membro-cache";
 import { verificarSenha } from "./password";
 
 declare module "next-auth" {
@@ -59,7 +60,7 @@ export const authConfig = {
     },
     async session({ session, token }) {
       const membro = typeof token.membroId === "string"
-        ? await db.membro.findUnique({ where: { id: token.membroId }, select: { id: true, nome: true, papel: true, ativo: true, sessaoVersao: true } })
+        ? await membroEmCache(token.membroId)
         : null;
       const ativo = membro?.ativo && membro.sessaoVersao === token.sessaoVersao ? membro : null;
       return { ...session, user: { ...session.user, id: ativo?.id ?? "", membroId: ativo?.id ?? null, nome: ativo?.nome ?? null, papel: ativo?.papel ?? null } };
