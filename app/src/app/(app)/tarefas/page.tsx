@@ -1,59 +1,282 @@
+import type { Prisma } from "@prisma/client";
 import Link from "next/link";
-import { redirect } from "next/navigation";
-import { auth } from "~/server/auth";
+import { z } from "zod";
 import { db } from "~/server/db";
+import { diaUtc, hojeLisboa, UM_DIA } from "../calendario/datas";
+import { data, dataPt, membroAtual } from "../dossies/lib";
 import { apagarTarefa, concluirTarefa, guardarTarefa } from "./actions";
-import { membroEmCache } from "~/server/membro-cache";
+import { filtroPrazo, prazos, separadores, situacaoTarefa, tarefasVisiveis, urlTarefas, type ContextoTarefas } from "./lib";
+import { Painel } from "./painel";
 
-const input = "mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm";
-const button = "rounded-md border border-stone-300 px-3 py-2 text-sm font-medium hover:bg-stone-100";
-type Membro = { id: string; nome: string; ativo: boolean };
-type Opcao = { id: string; nome: string };
-type Tarefa = { id: string; titulo: string; responsavelId: string; vencimento: Date | null; eventoId: string | null; clienteId: string | null; notas: string | null; feito: boolean; feitoEm: Date | null; parentId: string | null; parent: { titulo: string } | null; responsavel: { nome: string }; evento: { numero: number } | null; cliente: { nome: string } | null; subtarefas: { id: string; titulo: string; feito: boolean; responsavel: { nome: string } }[] };
-const data = (d: Date | null) => d ? d.toISOString().slice(0, 10) : "";
-function Formulario({ tarefa, parent, membros, clientes, eventos, atual }: { tarefa?: Tarefa; parent?: Tarefa; membros: Membro[]; clientes: Opcao[]; eventos: Opcao[]; atual: string }) {
-  return <form action={guardarTarefa} className="mt-4 space-y-3">
-    {tarefa && <input type="hidden" name="id" value={tarefa.id} />}{parent && <input type="hidden" name="parentId" value={parent.id} />}
-    <label className="block text-sm">Tarefa<input className={input} name="titulo" required maxLength={200} defaultValue={tarefa?.titulo} /></label>
-    <div className="grid gap-3 sm:grid-cols-2"><label className="text-sm">Responsável<select className={input} name="responsavelId" required defaultValue={tarefa?.responsavelId ?? parent?.responsavelId ?? atual}>{membros.filter(m => m.ativo || m.id === tarefa?.responsavelId).map(m => <option key={m.id} value={m.id} disabled={!m.ativo}>{m.nome}{!m.ativo ? " (inativo)" : ""}</option>)}</select></label>
-    <label className="text-sm">Vencimento<input className={input} type="date" name="vencimento" defaultValue={data(tarefa?.vencimento ?? null)} /></label>
-    <label className="text-sm">Evento (dossiê)<select className={input} name="eventoId" defaultValue={tarefa?.eventoId ?? parent?.eventoId ?? ""}><option value="">Sem evento</option>{eventos.map(e => <option key={e.id} value={e.id}>{e.nome}</option>)}</select></label>
-    <label className="text-sm">Cliente<select className={input} name="clienteId" defaultValue={tarefa?.clienteId ?? parent?.clienteId ?? ""}><option value="">Sem cliente</option>{clientes.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label></div>
-    <label className="block text-sm">Notas<textarea className={input} name="notas" maxLength={5000} defaultValue={tarefa?.notas ?? ""} /></label>
-    <button className="rounded-md bg-stone-900 px-4 py-2 text-sm text-white">Guardar</button>
-  </form>;
+const selecao = {
+  id: true, titulo: true, responsavelId: true, vencimento: true, eventoId: true,
+  clienteId: true, notas: true, feito: true, parentId: true,
+  parent: { select: { titulo: true, responsavelId: true } },
+  responsavel: { select: { nome: true } },
+  evento: { select: { numero: true, ocasiao: true, cliente: { select: { nome: true } } } },
+  cliente: { select: { nome: true } },
+} satisfies Prisma.TarefaSelect;
+
+type Tarefa = Prisma.TarefaGetPayload<{ select: typeof selecao }>;
+type Pesquisa = ContextoTarefas & { erro?: string; guardado?: string; abrir?: string; nova?: string; subtarefa?: string };
+
+const botao = "inline-flex min-h-11 items-center rounded-md bg-primary px-3 font-medium text-on-primary";
+
+function Linha({
+  tarefa, hoje, contexto, editar, mostrarResponsavel, membro,
+}: {
+  tarefa: Tarefa; hoje: Date; contexto: ContextoTarefas; editar: boolean;
+  mostrarResponsavel: boolean; membro: Awaited<ReturnType<typeof membroAtual>>;
+}) {
+  const t = tarefa;
+  const prazo = situacaoTarefa(t, hoje);
+  const parent = t.parent && (membro.papel === "DIRECAO" || t.parent.responsavelId === membro.id) ? t.parent : null;
+  const classePrazo = prazo === "Atrasada" ? "bg-red-bg text-red" : "bg-[var(--amber-bg)] text-[var(--amber)]";
+  return (
+    <li id={`tarefa-${t.id}`} className="grid scroll-mt-20 grid-cols-[auto_1fr] items-start gap-x-3 gap-y-1 py-2.5 sm:grid-cols-[auto_1fr_auto]">
+      {editar ? (
+        <form action={concluirTarefa.bind(null, contexto)}>
+          <input type="hidden" name="id" value={t.id} />
+          <input type="hidden" name="feito" value={t.feito ? "0" : "1"} />
+          <button
+            className="grid size-8 place-items-center rounded-md border border-line bg-surface font-semibold text-[var(--ok)]"
+            aria-label={`${t.feito ? "Reabrir" : "Concluir"} ${t.titulo}`}
+          >
+            {t.feito ? "✓" : <span className="size-3 rounded-sm border border-current text-muted" />}
+          </button>
+        </form>
+      ) : <span aria-hidden>{t.feito ? "✓" : "○"}</span>}
+      <div className="min-w-0">
+        {editar
+          ? <Link href={urlTarefas({ ...contexto, abrir: t.id })} scroll={false} className={`font-medium hover:underline ${t.feito ? "text-muted line-through" : ""}`}>{t.titulo}</Link>
+          : <span className={t.feito ? "text-muted line-through" : "font-medium"}>{t.titulo}</span>}
+        <p className="text-sm text-muted">
+          {[
+            parent && `Subtarefa de ${parent.titulo}`,
+            mostrarResponsavel && t.responsavel.nome,
+            t.vencimento ? dataPt(t.vencimento) : "Sem prazo",
+            t.evento && `#${t.evento.numero} · ${t.evento.ocasiao ?? "Evento"} · ${t.evento.cliente.nome}`,
+            !t.evento && t.cliente?.nome,
+          ].filter(Boolean).join(" · ")}
+        </p>
+      </div>
+      <div className="col-start-2 flex flex-wrap items-center gap-2 text-xs sm:col-start-3">
+        {prazo && <span className={`rounded-md px-2 py-1 font-medium ${classePrazo}`}>{prazo}</span>}
+        {t.eventoId && <Link className="rounded-md border border-line px-2 py-1" href={`/dossies/${t.eventoId}`}>Dossiê</Link>}
+        {t.clienteId && <Link className="rounded-md border border-line px-2 py-1" href={`/clientes/${t.clienteId}`}>Cliente</Link>}
+        {editar && !t.parentId && !t.feito && (
+          <Link href={urlTarefas({ ...contexto, subtarefa: t.id })} scroll={false} className="rounded-md border border-line px-2 py-1">+ Subtarefa</Link>
+        )}
+      </div>
+    </li>
+  );
 }
-function Linha({ t, membros, clientes, eventos, atual, editar, abrir }: { t: Tarefa; membros: Membro[]; clientes: Opcao[]; eventos: Opcao[]; atual: string; editar: boolean; abrir: boolean }) {
-  return <div id={`tarefa-${t.id}`} className="scroll-mt-6 border-t border-stone-200 py-3 first:border-0"><div className="flex items-start gap-3">
-    {editar && <form action={concluirTarefa}><input type="hidden" name="id" value={t.id} /><input type="hidden" name="feito" value={t.feito ? "0" : "1"} /><button className="mt-1 h-5 w-5 rounded border border-stone-400" aria-label={`${t.feito ? "Reabrir" : "Concluir"} ${t.titulo}`}>{t.feito ? "✓" : ""}</button></form>}
-    <div className="min-w-0 flex-1"><span className={t.feito ? "line-through text-stone-500" : "font-medium"}>{t.titulo}</span><p className="text-sm text-stone-500">{[t.parent && `Subtarefa de ${t.parent.titulo}`, t.responsavel.nome, t.vencimento ? new Intl.DateTimeFormat("pt-PT", { timeZone: "UTC" }).format(t.vencimento) : "Sem prazo", ].filter(Boolean).join(" · ")}</p><div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm">{t.evento && t.eventoId && <Link className="text-blue-700 underline underline-offset-2" href={`/dossies/${t.eventoId}`}>Dossiê #{t.evento.numero} →</Link>}{t.cliente && t.clienteId && <Link className="text-blue-700 underline underline-offset-2" href={`/clientes/${t.clienteId}`}>{t.cliente.nome} →</Link>}</div></div></div>
-    {editar && <details open={abrir || undefined} className="ml-8 mt-2"><summary className="cursor-pointer text-sm text-stone-600">Editar tarefa</summary><Formulario tarefa={t} membros={membros} clientes={clientes} eventos={eventos} atual={atual} />{t.subtarefas.length > 0 && <div className="mt-4 text-sm"><strong>Subtarefas</strong><ul className="list-disc pl-5">{t.subtarefas.map(s => <li key={s.id}>{s.titulo} · {s.responsavel.nome}{s.feito && " · concluída"}</li>)}</ul></div>}<form action={apagarTarefa} className="mt-4"><input type="hidden" name="id" value={t.id} /><button className="text-sm text-red-700">Apagar tarefa</button></form></details>}
-    {editar && !t.parentId && !t.feito && <details className="ml-8 mt-2"><summary className="cursor-pointer text-sm text-stone-600">+ Subtarefa</summary><Formulario parent={t} membros={membros} clientes={clientes} eventos={eventos} atual={atual} /></details>}
-  </div>;
-}
-export default async function Tarefas({ searchParams }: { searchParams: Promise<{ tab?: string; erro?: string; guardado?: string; abrir?: string; nova?: string; evento?: string; cliente?: string }> }) {
-  const session = await auth();
-  if (!session?.user.membroId) redirect("/entrar");
-  const membro = await membroEmCache(session.user.membroId);
-  if (!membro?.ativo) redirect("/entrar");
-  const editar = membro.papel !== "LEITURA";
-  const params = await searchParams;
-  const tab = editar && (params.tab === "equipa" || params.tab === "feitas") ? params.tab : "minhas";
-  const [tarefas, membros, clientes, eventos] = await Promise.all([
-    db.tarefa.findMany({ where: !editar ? { responsavelId: membro.id } : {}, select: { id: true, titulo: true, responsavelId: true, vencimento: true, eventoId: true, clienteId: true, notas: true, feito: true, feitoEm: true, parentId: true, parent: { select: { titulo: true } }, responsavel: { select: { nome: true } }, evento: { select: { numero: true } }, cliente: { select: { nome: true } }, subtarefas: { where: editar ? {} : { responsavelId: membro.id }, select: { id: true, titulo: true, feito: true, responsavel: { select: { nome: true } } } } }, orderBy: [{ vencimento: "asc" }, { criadoEm: "desc" }] }),
-    editar ? db.membro.findMany({ select: { id: true, nome: true, ativo: true }, orderBy: { nome: "asc" } }) : [],
-    editar ? db.cliente.findMany({ select: { id: true, nome: true }, orderBy: { nome: "asc" } }) : [],
-    editar ? db.evento.findMany({ select: { id: true, numero: true }, orderBy: { numero: "desc" } }) : [],
+
+async function Formulario({
+  tarefa, parent, contexto, membro, hoje, erro,
+}: {
+  tarefa?: Tarefa; parent?: Tarefa; contexto: ContextoTarefas; membro: Awaited<ReturnType<typeof membroAtual>>; hoje: string; erro?: string;
+}) {
+  const [membros, clientes, eventos, subtarefas] = await Promise.all([
+    db.membro.findMany({
+      where: { OR: [{ ativo: true }, ...(tarefa ? [{ id: tarefa.responsavelId }] : [])] },
+      select: { id: true, nome: true, ativo: true },
+      orderBy: { nome: "asc" },
+    }),
+    db.cliente.findMany({
+      where: { OR: [{ apagadoEm: null }, ...(tarefa?.clienteId ? [{ id: tarefa.clienteId }] : [])] },
+      select: { id: true, nome: true },
+      orderBy: { nome: "asc" },
+    }),
+    db.evento.findMany({
+      select: { id: true, numero: true, ocasiao: true, cliente: { select: { nome: true } } },
+      orderBy: { numero: "desc" },
+    }),
+    tarefa ? db.tarefa.findMany({
+      where: { parentId: tarefa.id, ...tarefasVisiveis(membro) },
+      select: { id: true, titulo: true, feito: true, responsavel: { select: { nome: true } } },
+      orderBy: { criadoEm: "asc" },
+    }) : [],
   ]);
-  const es = eventos.map(e => ({ id: e.id, nome: `Dossiê #${e.numero}` }));
-  // Read-only users never receive the list of other people's subtasks.
-  const linhas = tarefas.filter(t => (!params.evento || t.eventoId === params.evento) && (!params.cliente || t.clienteId === params.cliente));
-  const mostrar = (lista: Tarefa[]) => lista.length ? lista.map(t => <Linha key={t.id} t={t} membros={membros} clientes={clientes} eventos={es} atual={membro.id} editar={editar} abrir={params.abrir === t.id} />) : <p className="text-sm text-stone-500">Sem tarefas nesta lista.</p>;
-  return <main className="mx-auto max-w-6xl px-5 py-8 text-stone-900"><div className="flex items-center justify-between"><h1 className="text-3xl font-semibold">Tarefas</h1></div><p className="mt-2 text-stone-500">Acompanhe as suas tarefas e o trabalho da equipa.</p>
-    {params.erro && <p role="alert" className="mt-4 rounded bg-red-50 p-3 text-red-800">{params.erro === "subtarefas" ? "Apague primeiro as subtarefas desta tarefa." : params.erro === "acesso" ? "Sem permissão para alterar tarefas." : "Confira os dados da tarefa e tente novamente."}</p>}{params.guardado && <p className="mt-4 text-sm text-green-700">Alteração guardada.</p>}
-    {(params.evento || params.cliente) && <p className="mt-4 rounded-md bg-stone-100 p-3 text-sm">A mostrar tarefas associadas {params.evento ? "ao evento" : "ao cliente"}. <Link className="underline" href="/tarefas">Ver todas</Link></p>}
-    {editar && <details open={params.nova === "1" || undefined} className="mt-5 rounded-lg border border-stone-200 bg-white p-4"><summary className="cursor-pointer font-medium">+ Nova tarefa</summary><Formulario membros={membros} clientes={clientes} eventos={es} atual={membro.id} /></details>}
-    <nav className="my-5 flex gap-2" aria-label="Listas de tarefas">{([ ["minhas", "As minhas"], ...(editar ? [["equipa", "Equipa"], ["feitas", "Concluídas"]] : []) ] as [string, string][]).map(([k, label]) => <Link key={k} href={`/tarefas?${new URLSearchParams({ tab: k, ...(params.evento ? { evento: params.evento } : {}), ...(params.cliente ? { cliente: params.cliente } : {}) }).toString()}`} aria-current={tab === k ? "page" : undefined} className={`${button} ${tab === k ? "bg-stone-900 text-white hover:bg-stone-800" : ""}`}>{label}</Link>)}</nav>
-    {tab === "equipa" ? <div className="grid items-start gap-4 md:grid-cols-2 lg:grid-cols-3">{membros.filter(m => m.ativo || linhas.some(t => t.responsavelId === m.id && !t.feito)).map(m => { const abertas = linhas.filter(t => t.responsavelId === m.id && !t.feito); return <section key={m.id} className="rounded-lg border border-stone-200 bg-white p-4"><h2 className="font-semibold">{m.nome}{!m.ativo && " (inativo)"}</h2><p className="mb-2 text-sm text-stone-500">{abertas.length} abertas</p>{mostrar(abertas)}</section>; })}</div> : <section className="rounded-lg border border-stone-200 bg-white p-4">{mostrar(tab === "minhas" ? linhas.filter(t => t.responsavelId === membro.id && !t.feito) : linhas.filter(t => t.feito).sort((a,b) => (b.feitoEm?.getTime() ?? 0) - (a.feitoEm?.getTime() ?? 0)).slice(0, 50))}</section>}
-  </main>;
+  const fechar = urlTarefas({ ...contexto });
+  const clienteInicial = tarefa?.clienteId ?? parent?.clienteId ?? contexto.cliente ?? "";
+  const eventoInicial = tarefa?.eventoId ?? parent?.eventoId ?? contexto.evento ?? "";
+  const mensagem = erro === "subtarefas" ? "Apague primeiro as subtarefas desta tarefa." : "Verifique os dados da tarefa e as ligações ao cliente e ao dossiê.";
+  return (
+    <Painel fechar={fechar} titulo={tarefa ? "Editar tarefa" : parent ? `Subtarefa de ${parent.titulo}` : "Nova tarefa"}>
+      {erro && <p role="alert" className="mb-4 rounded-md bg-red-bg p-3 text-red">{mensagem}</p>}
+      <form action={guardarTarefa.bind(null, contexto)} className="form-seccoes">
+        {tarefa && <input type="hidden" name="id" value={tarefa.id} />}
+        {parent && <input type="hidden" name="parentId" value={parent.id} />}
+        <h3 className="grupo">Tarefa e prazo</h3>
+        <label className="campo cheio">Tarefa
+          <input name="titulo" required maxLength={200} defaultValue={tarefa?.titulo} />
+        </label>
+        <label className="campo">Responsável
+          <select name="responsavelId" required defaultValue={tarefa?.responsavelId ?? parent?.responsavelId ?? membro.id}>
+            {membros.map((m) => <option key={m.id} value={m.id}>{m.nome}{m.ativo ? "" : " (inativo)"}</option>)}
+          </select>
+        </label>
+        <label className="campo">Vencimento
+          <input type="date" name="vencimento" defaultValue={tarefa ? data(tarefa.vencimento) : hoje} />
+        </label>
+        <h3 className="grupo">Ligações</h3>
+        <label className="campo">Evento (dossiê)
+          <select name="eventoId" defaultValue={eventos.some((e) => e.id === eventoInicial) ? eventoInicial : ""}>
+            <option value="">Sem evento</option>
+            {eventos.map((e) => <option key={e.id} value={e.id}>#{e.numero} · {e.ocasiao ?? "Evento"} · {e.cliente.nome}</option>)}
+          </select>
+        </label>
+        <label className="campo">Cliente
+          <select name="clienteId" defaultValue={clientes.some((c) => c.id === clienteInicial) ? clienteInicial : ""}>
+            <option value="">Sem cliente</option>
+            {clientes.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+          </select>
+        </label>
+        <label className="campo cheio">Notas<textarea name="notas" maxLength={5000} defaultValue={tarefa?.notas ?? ""} /></label>
+        {subtarefas.length > 0 && (
+          <section className="col-span-full">
+            <h3 className="secao-rotulo">Subtarefas</h3>
+            <ul className="space-y-1 text-sm">
+              {subtarefas.map((s) => (
+                <li key={s.id}>
+                  <Link className="underline" href={urlTarefas({ ...contexto, abrir: s.id })} scroll={false}>{s.titulo}</Link>
+                  {` · ${s.responsavel.nome}`}{s.feito && " · Concluída"}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <div className="rodape-form">
+          <Link href={fechar} replace scroll={false}>Cancelar</Link>
+          <button type="submit">Guardar tarefa</button>
+        </div>
+      </form>
+      {tarefa && (
+        <details className="mt-6 border-t border-line pt-3 text-red">
+          <summary className="cursor-pointer">Apagar tarefa</summary>
+          <form action={apagarTarefa.bind(null, { ...contexto, abrir: tarefa.id })} className="mt-2 flex flex-wrap items-center gap-3">
+            <input type="hidden" name="id" value={tarefa.id} />
+            <p>Confirma que quer apagar esta tarefa?</p>
+            <button className="rounded-md bg-red-bg px-3 py-2 font-medium">Confirmar</button>
+          </form>
+        </details>
+      )}
+    </Painel>
+  );
+}
+
+export default async function Tarefas({ searchParams }: { searchParams: Promise<Pesquisa> }) {
+  const [membro, params] = await Promise.all([membroAtual(), searchParams]);
+  const editar = membro.papel !== "LEITURA";
+  const tab = params.tab === "feitas" || (editar && params.tab === "equipa") ? params.tab : "minhas";
+  const prazo = tab !== "feitas" && prazos.some(([chave]) => chave === params.prazo) ? params.prazo : undefined;
+  const diaFiltro = z.iso.date().safeParse(params.dia).data;
+  const contexto = { tab, prazo, dia: diaFiltro, evento: params.evento, cliente: params.cliente };
+  const hoje = hojeLisboa();
+  const dia = diaUtc(hoje);
+  const visiveis = tarefasVisiveis(membro);
+  const associadas = {
+    ...(params.evento ? { eventoId: params.evento } : {}),
+    ...(params.cliente ? { OR: [{ clienteId: params.cliente }, { evento: { clienteId: params.cliente } }] } : {}),
+    ...(diaFiltro ? { vencimento: diaUtc(diaFiltro) } : {}),
+  };
+  const abertas = { ...visiveis, ...associadas, ...(tab === "minhas" ? { responsavelId: membro.id } : {}), feito: false };
+  const equipa = tab === "equipa";
+  const alvo = editar ? params.abrir || params.subtarefa : undefined;
+  const ordem: Prisma.TarefaOrderByWithRelationInput[] = [
+    tab === "feitas" ? { feitoEm: { sort: "desc", nulls: "last" } } : { vencimento: "asc" },
+    { criadoEm: "desc" },
+  ];
+  const [tarefas, membros, ultimosSeteDias, pendentes, selecionada] = await Promise.all([
+    db.tarefa.findMany({
+      where: tab === "feitas"
+        ? { ...visiveis, ...associadas, feito: true }
+        : { ...abertas, AND: [filtroPrazo(prazo, dia)] },
+      orderBy: ordem,
+      take: tab === "feitas" ? 50 : undefined,
+      select: selecao,
+    }),
+    equipa ? db.membro.findMany({
+      where: membro.papel === "DIRECAO" ? {} : { id: membro.id },
+      select: { id: true, nome: true, funcao: true, ativo: true },
+      orderBy: { nome: "asc" },
+    }) : [],
+    equipa ? db.tarefa.groupBy({
+      by: ["responsavelId"],
+      where: { ...visiveis, ...associadas, feito: true, feitoEm: { gte: new Date(dia.getTime() - 7 * UM_DIA) } },
+      _count: { _all: true },
+    }) : [],
+    equipa ? db.tarefa.findMany({ where: abertas, select: { responsavelId: true, vencimento: true } }) : [],
+    alvo ? db.tarefa.findFirst({ where: { id: alvo, ...visiveis }, select: selecao }) : null,
+  ]);
+
+  const subtarefa = params.subtarefa && selecionada && !selecionada.feito && !selecionada.parentId ? selecionada : undefined;
+  const tarefa = params.abrir ? selecionada ?? undefined : undefined;
+  const abrir = editar && (params.nova === "1" || tarefa || subtarefa);
+  const linhas = (lista: Tarefa[], vazio: string) => lista.length ? (
+    <ul className="divide-y divide-line">
+      {lista.map((t) => <Linha key={t.id} tarefa={t} hoje={dia} contexto={contexto} membro={membro} editar={editar} mostrarResponsavel={tab === "feitas"} />)}
+    </ul>
+  ) : <p className="text-sm text-muted">{vazio}</p>;
+
+  return (
+    <main>
+      <header className="flex flex-wrap items-center justify-between gap-3">
+        <h1>Tarefas</h1>
+        {editar && <Link href={urlTarefas({ ...contexto, nova: "1" })} scroll={false} className={botao}>Nova tarefa</Link>}
+      </header>
+      {params.guardado && <p role="status" className="mt-3 text-sm text-[var(--ok)]">Alteração guardada.</p>}
+      {(params.erro && !abrir || alvo && !selecionada) && (
+        <p role="alert" className="mt-3 rounded-md bg-red-bg p-3 text-red">
+          {params.erro === "subtarefas" ? "Apague primeiro as subtarefas desta tarefa." :
+            params.erro === "acesso" || !selecionada && alvo ? "Esta tarefa não está disponível para a sua conta." : "Verifique os dados da tarefa."}
+        </p>
+      )}
+      <nav className="work-tabs" aria-label="Listas de tarefas">
+        {separadores.filter(([chave]) => editar || chave !== "equipa").map(([chave, nome]) => (
+          <Link key={chave} href={urlTarefas({ ...contexto, tab: chave, prazo: undefined })} aria-current={tab === chave ? "page" : undefined}>{nome}</Link>
+        ))}
+      </nav>
+      {(tab !== "feitas" || diaFiltro || params.evento || params.cliente) && (
+        <nav className="filtros mb-4" aria-label="Filtrar tarefas">
+          {tab !== "feitas" && (
+            <>
+              <Link href={urlTarefas({ ...contexto, prazo: undefined })} aria-pressed={!prazo}>Todos os prazos</Link>
+              {prazos.map(([chave, nome]) => (
+                <Link key={chave} href={urlTarefas({ ...contexto, prazo: chave })} aria-pressed={prazo === chave}>{nome}</Link>
+              ))}
+            </>
+          )}
+          {params.evento && <Link href={urlTarefas({ ...contexto, evento: undefined })}>Limpar filtro de dossiê ×</Link>}
+          {params.cliente && <Link href={urlTarefas({ ...contexto, cliente: undefined })}>Limpar filtro de cliente ×</Link>}
+          {diaFiltro && <Link href={urlTarefas({ ...contexto, dia: undefined })}>{dataPt(diaUtc(diaFiltro))} ×</Link>}
+        </nav>
+      )}
+      {equipa ? (
+        <div className="grid items-start gap-3 lg:grid-cols-2 xl:grid-cols-3">
+          {membros.filter((m) => m.ativo || pendentes.some((t) => t.responsavelId === m.id)).map((m) => {
+            const porMembro = pendentes.filter((t) => t.responsavelId === m.id);
+            const atrasadas = porMembro.filter((t) => t.vencimento && t.vencimento < dia).length;
+            const feitas = ultimosSeteDias.find((t) => t.responsavelId === m.id)?._count._all ?? 0;
+            return (
+              <section key={m.id} className="rounded-lg bg-surface p-4 shadow-elev">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2>{m.nome}{m.ativo ? "" : " (inativo)"}</h2>
+                  {atrasadas > 0 && <span className="rounded-md bg-red-bg px-2 py-1 text-xs font-medium text-red">{atrasadas} {atrasadas === 1 ? "atrasada" : "atrasadas"}</span>}
+                </div>
+                <p className="my-2 text-sm text-muted">{[m.funcao, `${porMembro.length} em aberto`, `${feitas} concluídas nos últimos 7 dias`].filter(Boolean).join(" · ")}</p>
+                {linhas(tarefas.filter((t) => t.responsavelId === m.id), "Sem tarefas para mostrar.")}
+              </section>
+            );
+          })}
+        </div>
+      ) : (
+        <section className="rounded-lg bg-surface px-4 py-2 shadow-elev">
+          {linhas(tarefas, tab === "feitas" ? "Ainda sem tarefas concluídas." : "Sem tarefas para mostrar.")}
+        </section>
+      )}
+      {abrir && <Formulario key={tarefa?.id ?? subtarefa?.id ?? "nova"} tarefa={tarefa} parent={subtarefa} contexto={contexto} membro={membro} hoje={diaFiltro ?? hoje} erro={params.erro} />}
+    </main>
+  );
 }
