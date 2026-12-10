@@ -5,6 +5,8 @@ import { db } from "~/server/db";
 import { acesso } from "../clientes/dados";
 import { aniversario, ordenarDatas } from "./recorrencia";
 
+export { proximaData } from "./recorrencia";
+
 export async function acessoDatas() {
   const membro = await acesso();
   if (membro.papel === "LEITURA") redirect("/tarefas");
