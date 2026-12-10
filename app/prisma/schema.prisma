@@ -1,0 +1,619 @@
+// =====================================================================
+// KAI ZEN Experience — Sistema de gestão
+// Schema Prisma (PostgreSQL) derivado do protótipo HTML v4 e do
+// "Dossiê Operacional — Dicionário de Campos" (24/11/2026).
+//
+// Convenções
+// - Dinheiro em Decimal(10,2), sempre em EUR.
+// - Datas de calendário (sem hora) em @db.Date.
+// - Campos "automáticos" do briefing NÃO são colunas: calculam-se
+//   no servidor (ver docs/02-regras-de-negocio.md). Exceções marcadas.
+// - Listas editáveis pela direção (ocasião, origem, categorias…) ficam
+//   na tabela ListaOpcao, não em enums, para poderem mudar sem migração.
+//   Enums só para estados que o código usa em regras.
+// =====================================================================
+
+generator client {
+  provider      = "prisma-client-js"
+  // native = máquina local; debian-openssl-3.0.x = imagem Docker (node:24-bookworm-slim)
+  binaryTargets = ["native", "debian-openssl-3.0.x"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url       = env("DATABASE_URL") // Supabase: pooler em modo transação (porta 6543)
+  directUrl = env("DIRECT_URL")   // Supabase: pooler em modo sessão (porta 5432), para migrações
+}
+
+// ---------------------------------------------------------------------
+// Equipa e acesso
+// ---------------------------------------------------------------------
+
+enum Papel {
+  DIRECAO // vê custos, margens, metas em valor; gere equipa e definições
+  EQUIPA // vê e edita operação; vê só a % da meta do mês
+  LEITURA // chefs/freelancers: só ficha do cliente e dossiês onde está escalado
+}
+
+model Membro {
+  id       String   @id @default(cuid())
+  nome     String
+  email    String   @unique
+  funcao   String? // texto livre: "F&B", "Comercial", "Cozinha", "Sala"
+  papel    Papel    @default(EQUIPA)
+  ativo    Boolean  @default(true)
+  criadoEm DateTime @default(now())
+  senhaHash String?
+  sessaoVersao Int @default(0)
+  tentativas Int @default(0)
+  bloqueadoAte DateTime?
+  redefinicoes RedefinicaoSenha[]
+
+  // Acesso: o login (Auth.js) cria um User com o mesmo email. A ligação
+  // User↔Membro faz-se pelo email; só entra quem tem Membro ativo.
+
+  eventosProspectados Evento[]           @relation("Prospectou")
+  eventosChef         Evento[]           @relation("Chef")
+  escalasCozinha      EscalaCozinha[]
+  escalasSala         EscalaSala[]
+  tarefas             Tarefa[]           @relation("Responsavel")
+  tarefasCriadas      Tarefa[]           @relation("CriadaPor")
+  comentarios         Comentario[]
+  mencoes             Mencao[]
+  portoesMarcados     PortaoRegisto[]
+  leads               Oportunidade[]
+  auditoria           RegistoAuditoria[]
+}
+
+model RedefinicaoSenha {
+  id String @id @default(cuid())
+  tokenHash String @unique
+  membroId String
+  expiraEm DateTime
+  usadoEm DateTime?
+  criadoEm DateTime @default(now())
+  membro Membro @relation(fields: [membroId], references: [id], onDelete: Cascade)
+
+  @@index([membroId])
+}
+
+// ---------------------------------------------------------------------
+// Clientes (ligados ao CRM pelo crmId)
+// ---------------------------------------------------------------------
+
+model Cliente {
+  id               String    @id @default(cuid())
+  codigo           String    @unique // "K-0001" — ID visível, igual ao do CRM
+  crmId            String?   @unique // chave externa quando houver sincronização
+  nome             String
+  empresaFamilia   String?
+  nivel            String? // lista: VIP, Regular, Novo, Ocasional
+  idioma           String?
+  cidadePais       String?
+  telemovel        String?
+  email            String?
+  contactoPA       String? // nome, telefone e email da assistente
+  morada           String? // para envio de mimos — dado sensível
+  rgpd             Boolean   @default(false)
+  rgpdData         DateTime?
+  nda              Boolean   @default(false)
+  origem           String? // lista
+  recomendadoPor   String?
+  parceiroOrigemId String?
+  responsavelId    String?
+  trabalho         String?
+  hobbies          String?
+  infoPessoal      String?
+  familia          String? // dado sensível
+  aniversario      DateTime? @db.Date
+  anivFeitoAno     Int? // ano em que o aniversário foi marcado "feito"
+  prefGastronomia  String?
+  alergias         String? // SEMPRE destacado a vermelho — dado sensível
+  prefVinhos       String?
+  prefAmbiente     String?
+  proximoContacto  DateTime? @db.Date
+  acaoPrevista     String?
+  notas            String?
+  criadoEm         DateTime  @default(now())
+  atualizadoEm     DateTime  @updatedAt
+  apagadoEm        DateTime? // soft delete; apagamento RGPD = anonimizar
+
+  parceiroOrigem Parceiro?      @relation(fields: [parceiroOrigemId], references: [id])
+  eventos        Evento[]
+  datas          DataEspecial[]
+  mimos          Mimo[]
+  oportunidades  Oportunidade[]
+  ocorrencias    Ocorrencia[]
+  tarefas        Tarefa[]
+  convidados     Convidado[]
+
+  @@index([nome])
+}
+
+model DataEspecial {
+  id        String   @id @default(cuid())
+  clienteId String
+  deQuem    String // lista: Pessoal, Cônjuge, Filho(a), Empresa, Animal doméstico, Outro
+  nome      String
+  data      DateTime @db.Date // data original (ex.: nascimento)
+  ideia     String?
+  feitoAno  Int? // repõe-se sozinho: "feito" só vale se feitoAno == ano da próxima ocorrência
+  cliente   Cliente  @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+}
+
+model Mimo {
+  id        String   @id @default(cuid())
+  clienteId String
+  data      DateTime @db.Date
+  oque      String
+  ocasiao   String?
+  custo     Decimal? @db.Decimal(10, 2)
+  cliente   Cliente  @relation(fields: [clienteId], references: [id], onDelete: Cascade)
+}
+
+// ---------------------------------------------------------------------
+// Dossiê de evento — o núcleo
+// ---------------------------------------------------------------------
+
+enum FaseDossie {
+  PRE_DOSSIE // gerado pelo comercial a partir de um lead em aberto
+  CONFIRMADO
+  CANCELADO
+}
+
+// O ESTADO mostrado (Vendido → Sinal recebido → Pago → Executado /
+// Pagamento pendente) é CALCULADO — ver regras de negócio §2.
+
+model Evento {
+  id     String     @id @default(cuid())
+  numero Int        @unique @default(autoincrement())
+  fase   FaseDossie @default(CONFIRMADO)
+
+  // COMERCIAL
+  clienteId     String
+  prospectouId  String?
+  meioContato   String? // lista: WhatsApp, Instagram, Indicação, Site…
+  dataInicio    DateTime  @db.Date
+  dataFim       DateTime? @db.Date // estadias de vários dias
+  horario       String? // lista: Almoço, Jantar, Brunch, Dia inteiro…
+  hora          String? // "13:00"
+  endereco      String?
+  cidade        String?
+  codigoPostal  String?
+  lat           Float?
+  lng           Float?
+  ocasiao       String? // lista (tipo de serviço)
+  pessoas       Int?
+  lingua        String?
+  menuVendido   String?
+  restricoes    String? // se vazio, usa Cliente.alergias
+  valorVendido  Decimal?  @db.Decimal(10, 2)
+  comFatura     Boolean   @default(false)
+  taxaIva       Decimal   @default(23) @db.Decimal(5, 2)
+  travelFee     Decimal?  @db.Decimal(10, 2)
+  valorSinal    Decimal?  @db.Decimal(10, 2)
+  dataSinal     DateTime? @db.Date
+  pagoFinal     Boolean   @default(false)
+  dataPagoFinal DateTime? @db.Date
+
+  // PORTÕES (o registo de quem/quando fica em PortaoRegisto)
+  sinalRecebido  Boolean @default(false)
+  menuAprovado   Boolean @default(false)
+  grupoFeito     Boolean @default(false)
+  horarioAvisado Boolean @default(false)
+  briefingDado   Boolean @default(false)
+
+  // F&B
+  chefId       String?
+  equipamentos String? // uma linha por item → checklist (ver EquipamentoCheck)
+  obsFnb       String?
+
+  // OPERAÇÃO
+  itinerario  String? // "12:30 Canapés" por linha → timeline
+  obsOperacao String?
+
+  // PÓS-EVENTO
+  satisfacao      Int? // 1–5
+  feedback        String?
+  correuBem       String?
+  melhorar        String?
+  reclamacao      Boolean @default(false)
+  notasProximo    String? // aparece no topo da ficha do cliente
+  posServicoFeito Boolean @default(false)
+
+  criadoEm     DateTime @default(now())
+  atualizadoEm DateTime @updatedAt
+
+  cliente      Cliente            @relation(fields: [clienteId], references: [id])
+  prospectou   Membro?            @relation("Prospectou", fields: [prospectouId], references: [id])
+  chef         Membro?            @relation("Chef", fields: [chefId], references: [id])
+  staffCozinha EscalaCozinha[]
+  staffSala    EscalaSala[]
+  fornecedores EventoFornecedor[]
+  equipChecks  EquipamentoCheck[]
+  anexos       Anexo[]
+  comentarios  Comentario[]
+  portoes      PortaoRegisto[]
+  custos       Custo[]
+  tarefas      Tarefa[]
+  ocorrencias  Ocorrencia[]
+  oportunidade Oportunidade?
+
+  @@index([dataInicio])
+  @@index([clienteId])
+}
+
+model EscalaCozinha {
+  eventoId String
+  membroId String
+  evento   Evento @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  membro   Membro @relation(fields: [membroId], references: [id])
+
+  @@id([eventoId, membroId])
+}
+
+model EscalaSala {
+  eventoId String
+  membroId String
+  evento   Evento @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  membro   Membro @relation(fields: [membroId], references: [id])
+
+  @@id([eventoId, membroId])
+}
+
+model EquipamentoCheck {
+  id       String  @id @default(cuid())
+  eventoId String
+  item     String
+  feito    Boolean @default(false)
+  evento   Evento  @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+
+  @@unique([eventoId, item])
+}
+
+enum Portao {
+  SINAL_RECEBIDO
+  MENU_APROVADO
+  GRUPO_FEITO
+  HORARIO_AVISADO
+  BRIEFING_DADO
+}
+
+model PortaoRegisto {
+  id       String   @id @default(cuid())
+  eventoId String
+  portao   Portao
+  marcado  Boolean // true = marcou, false = desmarcou (histórico completo)
+  membroId String
+  em       DateTime @default(now())
+  evento   Evento   @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  membro   Membro   @relation(fields: [membroId], references: [id])
+
+  @@index([eventoId, portao])
+}
+
+enum TipoAnexo {
+  ORCAMENTO
+  MENU
+  COMPROVATIVO
+  FATURA
+  FOTO
+  OUTRO
+}
+
+model Anexo {
+  id         String    @id @default(cuid())
+  eventoId   String
+  nome       String
+  tipo       TipoAnexo @default(OUTRO)
+  removendo  Boolean   @default(false)
+  storageKey String? // chave no armazenamento privado
+  url        String? // link externo (Drive) — compatível com o protótipo
+  mime       String?
+  tamanho    Int?
+  criadoEm   DateTime  @default(now())
+  evento     Evento    @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+}
+
+model Comentario {
+  id       String   @id @default(cuid())
+  eventoId String
+  autorId  String
+  texto    String
+  em       DateTime @default(now())
+  evento   Evento   @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  autor    Membro   @relation(fields: [autorId], references: [id])
+  mencoes  Mencao[]
+}
+
+model Mencao {
+  comentarioId String
+  membroId     String
+  lidaEm       DateTime?
+  comentario   Comentario @relation(fields: [comentarioId], references: [id], onDelete: Cascade)
+  membro       Membro     @relation(fields: [membroId], references: [id])
+
+  @@id([comentarioId, membroId])
+}
+
+// ---------------------------------------------------------------------
+// Tarefas
+// ---------------------------------------------------------------------
+
+model Tarefa {
+  id            String    @id @default(cuid())
+  titulo        String
+  responsavelId String
+  vencimento    DateTime? @db.Date
+  eventoId      String?
+  clienteId     String?
+  notas         String?
+  feito         Boolean   @default(false)
+  feitoEm       DateTime?
+  criadoPorId   String
+  criadoEm      DateTime  @default(now())
+  parentId      String?
+
+  responsavel Membro   @relation("Responsavel", fields: [responsavelId], references: [id])
+  criadoPor   Membro   @relation("CriadaPor", fields: [criadoPorId], references: [id])
+  evento      Evento?  @relation(fields: [eventoId], references: [id], onDelete: SetNull)
+  cliente     Cliente? @relation(fields: [clienteId], references: [id], onDelete: SetNull)
+  parent      Tarefa?  @relation("Subtarefas", fields: [parentId], references: [id], onDelete: Restrict)
+  subtarefas  Tarefa[] @relation("Subtarefas")
+
+  @@index([responsavelId, feito, vencimento])
+  @@index([parentId])
+}
+
+// ---------------------------------------------------------------------
+// Fornecedores e custos (só DIRECAO)
+// ---------------------------------------------------------------------
+
+model Fornecedor {
+  id        String             @id @default(cuid())
+  nome      String
+  categoria String? // lista
+  contacto  String?
+  telefone  String?
+  email     String?
+  notas     String?
+  eventos   EventoFornecedor[]
+  custos    Custo[]
+}
+
+model EventoFornecedor {
+  eventoId     String
+  fornecedorId String
+  evento       Evento     @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  fornecedor   Fornecedor @relation(fields: [fornecedorId], references: [id])
+
+  @@id([eventoId, fornecedorId])
+}
+
+model Custo {
+  id           String      @id @default(cuid())
+  data         DateTime    @db.Date
+  eventoId     String? // null = gasto da empresa
+  fornecedorId String?
+  fornecedorAvulso String?
+  categoria    String // lista
+  descricao    String
+  valor        Decimal     @db.Decimal(10, 2)
+  pago         Boolean     @default(false)
+  evento       Evento?     @relation(fields: [eventoId], references: [id], onDelete: SetNull)
+  fornecedor   Fornecedor? @relation(fields: [fornecedorId], references: [id], onDelete: SetNull)
+
+  @@index([eventoId])
+  @@index([fornecedorId])
+}
+
+// RH interno (salários, segurança social, subsídios): fora de âmbito até a
+// contabilista validar encargos. Quando entrar, modelar como tabela própria.
+
+// ---------------------------------------------------------------------
+// Pipeline, parceiros, ocorrências
+// ---------------------------------------------------------------------
+
+enum Etapa {
+  LEAD
+  PROPOSTA_ENVIADA
+  NEGOCIACAO
+  GANHO
+  PERDIDO
+}
+
+model Oportunidade {
+  id           String    @id @default(cuid())
+  numero       Int       @unique @default(autoincrement())
+  entrada      DateTime  @db.Date
+  clienteId    String?
+  nomeLead     String? // quando ainda não é cliente
+  prospectouId String?
+  origem       String?
+  parceiroId   String?
+  tipoEvento   String?
+  dataEvento   DateTime? @db.Date
+  pessoas      Int?
+  valor        Decimal?  @db.Decimal(10, 2)
+  etapa        Etapa     @default(LEAD)
+  followUp     DateTime? @db.Date
+  motivoPerda  String?
+  notas        String?
+  eventoId     String?   @unique // pré-dossiê / dossiê gerado
+
+  cliente    Cliente?  @relation(fields: [clienteId], references: [id])
+  prospectou Membro?   @relation(fields: [prospectouId], references: [id])
+  parceiro   Parceiro? @relation(fields: [parceiroId], references: [id])
+  evento     Evento?   @relation(fields: [eventoId], references: [id])
+}
+
+model Parceiro {
+  id             String         @id @default(cuid())
+  nome           String         @unique
+  contacto       String?
+  tipo           String? // lista
+  email          String?
+  telefone       String?
+  zona           String?
+  ultimoContacto DateTime?      @db.Date
+  notas          String?
+  oportunidades  Oportunidade[]
+  clientes       Cliente[]
+  convidados     Convidado[]
+}
+
+model Ocorrencia {
+  id            String    @id @default(cuid())
+  data          DateTime  @db.Date
+  clienteId     String?
+  eventoId      String?
+  tipo          String // lista: Reclamação, Situação delicada, Sugestão / elogio
+  descricao     String
+  gravidade     String? // Baixa, Média, Alta
+  acao          String?
+  estado        String    @default("Aberta") // Aberta, Em curso, Resolvida
+  dataResolucao DateTime? @db.Date
+  licao         String?
+  cliente       Cliente?  @relation(fields: [clienteId], references: [id])
+  evento        Evento?   @relation(fields: [eventoId], references: [id])
+}
+
+// ---------------------------------------------------------------------
+// Eventos de relacionamento (convívio, baile)
+// ---------------------------------------------------------------------
+
+model EventoRelacionamento {
+  id         String      @id @default(cuid())
+  nome       String
+  data       DateTime?   @db.Date
+  orcamento  Decimal?    @db.Decimal(10, 2)
+  notas      String?
+  convidados Convidado[]
+}
+
+model Convidado {
+  id             String               @id @default(cuid())
+  eventoId       String
+  tipo           String?
+  clienteId      String?
+  parceiroId     String?
+  nome           String?
+  conviteEnviado Boolean              @default(false)
+  confirmado     String? // Sim, Não, Talvez
+  pessoas        Int?
+  notas          String?
+  followUpFeito  Boolean              @default(false)
+  evento         EventoRelacionamento @relation(fields: [eventoId], references: [id], onDelete: Cascade)
+  cliente        Cliente?             @relation(fields: [clienteId], references: [id])
+  parceiro       Parceiro?            @relation(fields: [parceiroId], references: [id])
+}
+
+// ---------------------------------------------------------------------
+// Metas, rotina, modelos, configuração
+// ---------------------------------------------------------------------
+
+model Meta {
+  ano       Int
+  mes       Int // 1–12
+  faturacao Decimal? @db.Decimal(10, 2)
+  nServicos Int?
+
+  @@id([ano, mes])
+}
+
+model RotinaCheck {
+  membroId String
+  tarefaId String // id da tarefa de rotina (r1…r21, definidas em código)
+  periodo  String // "2026-12-09", "W2026-12-07", "2026-12", "2026-Q4", "2026"
+  em       DateTime @default(now())
+
+  @@id([membroId, tarefaId, periodo])
+}
+
+model ModeloMensagem {
+  id     String @id @default(cuid())
+  titulo String
+  texto  String // placeholders: [Nome], [evento], [preferência]…
+  ordem  Int    @default(0)
+}
+
+model ListaOpcao {
+  id    String @id @default(cuid())
+  lista String // nivel, origem, tipoServico, deQuem, meioContato, horario, lingua, catCusto, catFornecedor, tipoParceiro, tipoOc, gravidade, tipoConvidado
+  valor String
+  ordem Int    @default(0)
+
+  @@unique([lista, valor])
+}
+
+model Parametro {
+  chave String @id // ativoDias=180, riscoDias=365, alertaDias=42, cadenciaParceiroDias=30, prob_LEAD=10…
+  valor String
+}
+
+// ---------------------------------------------------------------------
+// RGPD — registo de quem consultou ou alterou
+// ---------------------------------------------------------------------
+
+model RegistoAuditoria {
+  id         String   @id @default(cuid())
+  membroId   String
+  acao       String // VER, CRIAR, EDITAR, APAGAR, EXPORTAR
+  entidade   String // "Cliente", "Evento"…
+  entidadeId String
+  detalhe    Json?
+  em         DateTime @default(now())
+  membro     Membro   @relation(fields: [membroId], references: [id])
+
+  @@index([entidade, entidadeId])
+}
+
+// ---------------------------------------------------------------------
+// Auth.js (adapter Prisma) — sessões e magic link
+// Só entra quem tem um Membro ativo com o mesmo email (ver auth/config.ts).
+// ---------------------------------------------------------------------
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String?   @unique
+  emailVerified DateTime?
+  image         String?
+  accounts      Account[]
+  sessions      Session[]
+}
+
+model Account {
+  id                       String  @id @default(cuid())
+  userId                   String
+  type                     String
+  provider                 String
+  providerAccountId        String
+  refresh_token            String?
+  access_token             String?
+  expires_at               Int?
+  token_type               String?
+  scope                    String?
+  id_token                 String?
+  session_state            String?
+  refresh_token_expires_in Int?
+  user                     User    @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String   @unique
+  expires    DateTime
+
+  @@unique([identifier, token])
+}

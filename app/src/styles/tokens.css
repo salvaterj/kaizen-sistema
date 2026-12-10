@@ -1,0 +1,56 @@
+/* KAI ZEN Experience — tokens de design (extraídos do protótipo v4)
+   HEX aproximados a partir dos Pantone do manual (2189 C, 7613 C, 7527 C).
+   Confirmar os valores RGB/HEX oficiais com o designer. */
+/* Cópia de design/tokens.css usada pela app. As fontes vêm do next/font
+   (alojadas pela própria app). Fontes da marca: Adollia (títulos) e Acumin
+   (texto) — substituir quando houver licença web. */
+
+:root {
+  /* superfícies e texto */
+  --bg: #F5F2EC;        /* bege */
+  --surface: #FFFFFF;
+  --sunk: #ECE7DF;
+  --ink: #062B3A;       /* azul KAI ZEN */
+  --muted: #5E6B72;
+  --line: #D9D3C7;
+  /* marca */
+  --primary: #062B3A;   /* botões principais */
+  --on-primary: #F4F0E8;
+  --copper: #CB8A6C;    /* ícones, anéis, indicador ativo — não usar em texto pequeno */
+  --brass: #9C573B;     /* cobre escuro para texto (contraste 4.5:1) */
+  /* estados */
+  --red: #B3261E;  --red-bg: #FBEAE7;    /* alergias, atrasos */
+  --amber: #8A5A00; --amber-bg: #F7EBDD;
+  --ok: #2F6B57;   --ok-bg: #E3EFEA;
+  /* navegação */
+  --rail: #FBF9F5; --rail-ink: #062B3A; --rail-muted: #5E6B72; --rail-hover: #EFEBE4;
+  /* tipografia */
+  --serif: var(--font-bodoni), "Bodoni Moda", "Didot", Georgia, serif;   /* só títulos */
+  --sans: var(--font-archivo), "Archivo", "Helvetica Neue", system-ui, sans-serif; /* texto e números (tabular-nums) */
+  /* forma e movimento (Emil Kowalski) */
+  --r-lg: 14px; --r-md: 10px;
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --elev: 0 0 0 1px rgba(11,43,59,.07), 0 1px 2px rgba(11,43,59,.05), 0 6px 16px -8px rgba(11,43,59,.10);
+  --elev-hi: 0 0 0 1px rgba(11,43,59,.08), 0 12px 32px -12px rgba(11,43,59,.22);
+}
+
+:root[data-theme="dark"] {
+  --bg: #10303F; --surface: #173D4F; --sunk: #1E485B; --ink: #F0EBE2; --muted: #A9BAC2; --line: #2A5568;
+  --primary: #CB8A6C; --on-primary: #062B3A; --brass: #E0A483;
+  --rail: #062B3A; --rail-ink: #F0EBE2; --rail-muted: #A9BAC2; --rail-hover: #173D4F;
+  --red: #FF8A7E; --red-bg: #3A1A17; --amber: #E9B85A; --amber-bg: #33280F; --ok: #86C9A1; --ok-bg: #16301F;
+  --elev: 0 0 0 1px rgba(255,255,255,.07), 0 1px 2px rgba(0,0,0,.25), 0 8px 20px -10px rgba(0,0,0,.45);
+  --elev-hi: 0 0 0 1px rgba(255,255,255,.09), 0 16px 40px -12px rgba(0,0,0,.6);
+}
+
+/* Regras de interação (Emil Kowalski + UI/UX Pro Max)
+   - Superfícies: box-shadow var(--elev), sem borda sólida.
+   - Botões: transform scale(.97) no :active, 160ms var(--ease-out).
+   - Hover só em @media (hover:hover) and (pointer:fine).
+   - Modais: entrada scale(.96)+opacity 240ms ease-out, centrados.
+   - Nada anima em listas, navegação ou cada abertura de ecrã (uso diário).
+   - Números: font-variant-numeric: tabular-nums.
+   - Títulos grandes: letter-spacing -.02em.
+   - Toque: mínimo 44px no telemóvel; inputs a 16px (evita zoom no iOS).
+   - prefers-reduced-motion: só fades. */

@@ -1,0 +1,539 @@
+Briefing – App Hospitality & Client Management
+12/11/2026 · @Mi
+Queremos uma app que permita a uma só pessoa gerir todo o departamento de Hospitality & Client Management de uma empresa de private chef de luxo: conhecer cada cliente, preparar cada serviço, fidelizar e acompanhar resultados. Este briefing descreve o que existe hoje numa planilha Google Sheets e o que a app deve fazer.
+1. Contexto e objetivo
+• Empresa: hospitalidade gastronómica especializada em private chef (jantares privados, aniversários, eventos de empresa, estadias com chef residente em villas).
+• Departamento: Hospitality & Client Management, novo, gerido por uma pessoa.
+• Carteira: clientes Kaizen, muitos com assistentes pessoais, concierges ou villa managers como intermediários.
+• Hoje: existe um CRM formatado por uma empresa parceira, com a base de dados de clientes. Falta um sítio para organizar a relação com o cliente: preferências, histórico de serviços, datas especiais, pipeline, parceiros e rotina.
+• Protótipo: a planilha Google Sheets "Hospitality & Client Management" já tem a estrutura toda. A app deve partir dela.
+Objetivo da app: abrir o perfil de um cliente e ver tudo num só ecrã (quem é, o que gosta, o que não pode comer, todos os serviços anteriores e o que vem a seguir), e saber todos os dias o que precisa de atenção, sem ter de procurar.
+2. Princípios
+3. Uma pessoa, sem sobrecarga. A app diz o que fazer hoje. Não obriga a procurar nem a lembrar-se de nada.
+4. Escrever uma vez, ver em todo o lado. Um serviço registado atualiza sozinho o perfil, o histórico, os indicadores e as metas.
+5. O CRM continua a ser a fonte oficial dos contactos. A app liga-se ao CRM pelo ID do cliente e guarda o que o CRM não faz.
+6. Mobile primeiro para consultar, computador para preencher. Antes de um serviço abre-se a ficha no telemóvel; o report preenche-se em 15 minutos.
+7. Discrição. Clientes de alto perfil: dados sensíveis (alergias, família, moradas) protegidos, com RGPD e NDA registados por cliente.
+8. Módulos e como se ligam
+O Cliente é o centro: serviços, datas, propostas, ocorrências e mimos são registos ligados a um cliente, e a Ficha do cliente e o Painel leem tudo sem nada ser escrito duas vezes.
+4. Clientes – o perfil
+Um registo por cliente, ligado ao CRM pelo ID. Os campos marcados como automático não se preenchem: calculam-se a partir de outros módulos.
+Grupo
+Campo
+Tipo
+Notas
+Identificação
+ID Cliente
+texto
+Igual ao ID do CRM; chave de ligação
+Identificação
+Nome
+texto
+
+Identificação
+Empresa / Família
+texto
+
+Identificação
+Nível
+lista
+VIP, Regular, Novo, Ocasional
+Identificação
+Estado
+automático
+Novo, Ativo, Em risco, Inativo (ver secção 10)
+Identificação
+Idioma
+texto
+
+Identificação
+Cidade / País
+texto
+
+Contactos
+Telemóvel, Email
+texto
+
+Contactos
+Contacto assistente / PA
+texto
+Nome, telefone e email da PA
+Contactos
+Morada (envio de mimos)
+texto
+
+Contactos
+Consentimento RGPD
+sim/não
+Alerta se não
+Contactos
+NDA assinado
+sim/não
+
+Relação
+Origem
+lista
+Direto, Parceiro, Recomendação, Evento de relacionamento, Redes sociais, Site, Outro
+Relação
+Recomendado por
+texto
+Idealmente ligado a um Parceiro
+Relação
+Responsável
+utilizador
+
+Família e datas
+Família / acompanhantes habituais
+texto longo
+
+Família e datas
+Aniversário do cliente
+data
+
+Família e datas
+Dias até ao aniversário
+automático
+
+Família e datas
+Próxima data especial + dias até
+automático
+A mais próxima das Datas especiais (secção 7)
+Preferências
+Gastronómicas
+texto longo
+
+Preferências
+Alergias / restrições
+texto longo
+Sempre destacado a vermelho
+Preferências
+Vinhos / bebidas preferidas
+texto longo
+
+Preferências
+Serviço / ambiente
+texto longo
+
+Valor
+Nº serviços, Receita total, Ticket médio
+automático
+Dos Serviços
+Valor
+Último serviço, Dias desde o último
+automático
+Dos Serviços
+Fidelização
+Último presente / mimo, Data do último mimo
+texto, data
+Na app, idealmente um histórico de mimos (secção 12)
+Fidelização
+Dias desde o último mimo
+automático
+
+Próximos passos
+Próximo contacto
+data
+Alerta quando chega
+Próximos passos
+Ação prevista
+texto
+
+—
+Notas
+texto longo
+
+5. Ficha do cliente – o ecrã principal
+O ecrã mais importante da app: escolhe-se um cliente e aparece tudo, incluindo todos os reports de serviço acumulados, do mais recente para o mais antigo. É o briefing que se abre antes de cada serviço.
+Topo do ecrã
+• Pesquisa por nome, empresa ou ID.
+• Nome, nível e estado; alergias / restrições em destaque vermelho, sempre visíveis.
+• Botões rápidos: ligar, email, WhatsApp, contactar PA, novo serviço, novo lead.
+Blocos do perfil
+• Preferências (briefing da equipa): gastronomia, alergias, vinhos, serviço e ambiente.
+• Identificação e contactos, incluindo PA, morada, RGPD e NDA.
+• Relação: origem, recomendado por, responsável, família e acompanhantes.
+• Datas: aniversário do cliente e todas as datas especiais, com dias até cada uma.
+• Mimos: histórico de presentes e lembranças.
+• Valor: nº de serviços, receita total, ticket médio, último serviço.
+• Próximos passos: próximo contacto, ação prevista, notas.
+• Pipeline: propostas em aberto deste cliente.
+• Ocorrências: reclamações ou situações delicadas deste cliente.
+Histórico de serviços (cronologia)
+• Um cartão por serviço: data, tipo, local, nº pessoas, chef, menu, vinhos, valor, satisfação, feedback, o que melhorar, notas para o próximo.
+• Cada cartão abre o report completo, com fotos e documentos anexados.
+• Satisfação igual ou abaixo de 3 destacada.
+Na planilha, isto é a folha "Ficha do cliente": escolhe-se o nome numa lista e o perfil e o histórico aparecem por fórmulas.
+6. Serviços – o report de cada serviço
+Um registo por serviço realizado, preenchido no dia seguinte (objetivo: 15 minutos). É daqui que saem o histórico do cliente, a faturação e as metas.
+Campo
+Tipo
+Notas
+Nº
+automático
+
+Data
+data
+
+Cliente
+ligação a Clientes
+
+Tipo de serviço
+lista
+Jantar privado, Almoço privado, Aniversário, Evento de empresa, Celebração / casamento, Estadia (chef residente), Aula / showcooking, Outro
+Local
+texto
+
+Nº pessoas
+número
+
+Chef
+texto ou ligação a Parceiros (chefs)
+
+Equipa
+texto
+
+Menu servido
+texto longo
+
+Vinhos / bebidas servidos
+texto longo
+
+Valor faturado (€)
+moeda
+
+Custo (€)
+moeda
+
+Margem (€) e Margem (%)
+automático
+Valor − custo; margem ÷ valor
+Satisfação
+1 a 5
+≤ 3 destacado
+Feedback do cliente
+texto longo
+
+O que correu bem
+texto longo
+
+O que melhorar
+texto longo
+
+Houve reclamação?
+sim/não
+Se sim, abre uma Ocorrência
+Notas para o próximo serviço
+texto longo
+Aparece no topo da ficha no serviço seguinte
+Pós-serviço feito?
+sim/não
+Agradecimento + pedido de feedback; alerta se não
+Report / fotos
+anexos
+Na planilha é um link do Drive; na app, upload direto
+Na app: um formulário rápido no telemóvel, com opção de ditar por voz o feedback e as notas.
+7. Datas especiais
+Cada data importante gera uma oportunidade de mimo ou de novo evento. Uma data por registo, várias por cliente.
+Campo
+Tipo
+Notas
+Cliente
+ligação a Clientes
+
+De quem
+lista
+Pessoal, Cônjuge, Filho(a), Empresa, Animal doméstico, Outro
+Nome
+texto
+Ex.: nome do filho, do cão, da empresa
+Data
+data
+Data original (ex.: nascimento)
+Próxima ocorrência
+automático
+Próximo aniversário a partir de hoje
+Dias até
+automático
+
+Alerta
+automático
+URGENTE (≤ 7 dias), Preparar (≤ 42 dias), Feito
+Ideia
+texto
+Lembrança, experiência, presente ou proposta de evento
+Feito este ano?
+sim/não
+Na app deve repor-se sozinho todos os anos
+Na app: um calendário com todas as datas e notificação 6 semanas antes e 1 semana antes de cada uma.
+8. Pipeline comercial
+Leads, propostas e orçamentos, do primeiro contacto até Ganho ou Perdido. Na app, idealmente uma vista em colunas (kanban) por etapa.
+Campo
+Tipo
+Notas
+Nº, Data de entrada
+automático, data
+
+Cliente / lead
+ligação a Clientes ou texto
+Um lead pode ainda não ser cliente
+Origem
+lista
+Igual à dos Clientes
+Parceiro
+ligação a Parceiros
+Conta os leads e o valor que cada parceiro traz
+Tipo de evento, Data do evento, Nº pessoas
+lista, data, número
+
+Valor proposto (€)
+moeda
+
+Etapa
+lista
+1 Lead, 2 Proposta enviada, 3 Negociação, 4 Ganho, 5 Perdido
+Probabilidade
+automático
+Por etapa: 10%, 30%, 60%, 100%, 0% (valores iniciais, ajustáveis)
+Valor ponderado (€)
+automático
+Valor × probabilidade
+Próximo follow-up
+data
+
+Situação
+automático
+ATRASADO, HOJE, Esta semana (só em etapas abertas)
+Motivo (se perdido)
+texto
+Para analisar porque se perde
+Notas
+texto longo
+
+Na app: quando um lead passa a Ganho, deve poder criar-se o Serviço com os dados já preenchidos.
+9. Parceiros, ocorrências e eventos de relacionamento
+Parceiros
+Assistentes pessoais, concierges, villa managers, intermediários, ONGs, chefs e outros profissionais. Exemplo: Costa Terra Club (sales@costaterraclub.com).
+Campo
+Tipo
+Notas
+Parceiro, Pessoa de contacto
+texto
+
+Tipo
+lista
+Assistente pessoal, Concierge, Villa manager, Intermediário, ONG, Chef, Fornecedor / profissional, Outro
+Email, Telefone, Zona
+texto
+
+Último contacto
+data
+
+Próximo contacto, Situação
+automático
+Último contacto + 30 dias (ajustável); ATRASADO / Esta semana
+Leads gerados, Serviços ganhos, Valor ganho (€)
+automático
+Do Pipeline
+Notas
+texto longo
+Como os manter interessados
+Ocorrências
+Reclamações e situações delicadas, até o cliente ficar satisfeito.
+Campo
+Tipo
+Notas
+Data, Cliente, Serviço
+data, ligações
+
+Tipo
+lista
+Reclamação, Situação delicada, Sugestão / elogio
+Descrição, Ação tomada
+texto longo
+
+Gravidade
+lista
+Baixa, Média, Alta
+Estado
+lista
+Aberta, Em curso, Resolvida
+Data de resolução, Dias em aberto
+data, automático
+
+Lição aprendida
+texto
+Para a equipa
+Eventos de relacionamento
+Eventos da empresa para clientes e parceiros. Os dois previstos para o início de junho:
+• Convívio no Pinheirinho (Six Senses): DJ set e visita guiada ao Pinheirinho.
+• Baile de angariação de fundos: lista de convidados, orçamento, estimular novas contratações, gerar boca a boca, apresentar novos conceitos e experiências.
+Por evento: data e orçamento. Por convidado: cliente ou parceiro, tipo de convidado, convite enviado, confirmado (Sim/Não/Talvez), nº de pessoas, notas. Resumo automático: convites enviados, confirmados, pessoas e custo por pessoa.
+Na app: depois do evento, uma lista de follow-up de todos os convidados para fazer em 7 dias.
+10. Painel, metas e alertas
+Painel – o ecrã de entrada
+Começa-se o dia aqui. Cada alerta é clicável e abre a lista correspondente.
+Hoje – o que precisa de atenção (vermelho quando > 0)
+• Follow-ups atrasados e para hoje (Pipeline)
+• Datas especiais nos próximos 7 dias e aniversários de clientes nos próximos 7 dias
+• Datas especiais a preparar (próximas 6 semanas)
+• Serviços sem pós-serviço (agradecimento + feedback)
+• Ocorrências por resolver
+• Parceiros por contactar
+• Contactos de clientes vencidos
+• Clientes sem consentimento RGPD
+Carteira: total de clientes, ativos, em risco, inativos, novos.
+Comercial e resultados: pipeline em aberto e ponderado, faturação do mês e do ano, margem do ano, satisfação média, taxa de conversão.
+Metas
+Por mês e ano: meta de faturação e de nº de serviços (introduzidas à mão) contra o real: faturação, % atingido, serviços, margem, satisfação média, novos leads, ganhos, perdidos, taxa de conversão.
+Regras de cálculo
+Indicador
+Regra
+Estado do cliente
+Novo se 0 serviços; Ativo se o último serviço foi há ≤ 180 dias; Em risco até 365 dias; Inativo depois
+Próxima ocorrência de uma data
+Dia e mês da data no ano corrente; se já passou, no ano seguinte
+Alerta de data
+URGENTE ≤ 7 dias; Preparar ≤ 42 dias; Feito se marcado
+Situação de follow-up
+ATRASADO se a data passou; HOJE; Esta semana se ≤ 7 dias; não se aplica a Ganho/Perdido
+Próximo contacto de parceiro
+Último contacto + 30 dias
+Margem
+Valor faturado − custo; % = margem ÷ valor
+Ticket médio
+Receita total ÷ nº de serviços
+Taxa de conversão
+Ganhos ÷ (ganhos + perdidos)
+Valor ponderado
+Valor proposto × probabilidade da etapa
+Os limites (180, 365, 42 e 30 dias) e as probabilidades por etapa são valores iniciais e devem ser configuráveis na app.
+11. Rotina, notificações e mensagens-modelo
+A rotina de gestão é o que permite a uma pessoa gerir tudo: cerca de 45 min por dia, 1h20 à sexta e 2 h por mês. Na app, cada tarefa deve ser um lembrete com checklist.
+Frequência
+Quando
+Tempo
+Tarefa
+Diário
+Início do dia
+5 min
+Abrir o Painel e ver o que está a vermelho
+Diário
+
+15 min
+Responder a leads e pedidos novos (< 24 h)
+Diário
+
+10 min
+Enviar propostas e orçamentos pendentes
+Diário
+
+10 min
+Follow-ups ATRASADO e HOJE; marcar a próxima data
+Diário
+Fim do dia
+5 min
+Registar notas de contactos e detalhes para o próximo serviço
+Por serviço
+Véspera
+20 min
+Briefing à equipa a partir da Ficha do cliente
+Por serviço
+Dia seguinte
+15 min
+Preencher o report do serviço
+Por serviço
+Se correu algo mal
+10 min
+Registar e tratar a ocorrência
+Semanal
+Sexta, manhã
+20 min
+Rever o pipeline: etapas, valores, follow-ups
+Semanal
+
+15 min
+Datas a preparar: decidir mimo, presente ou proposta
+Semanal
+
+20 min
+Contactar 2–3 parceiros
+Semanal
+
+15 min
+Criar 2 oportunidades novas
+Semanal
+
+10 min
+Fechar ocorrências abertas
+Mensal
+1.º dia útil
+30 min
+Real vs meta: faturação, margem, conversão
+Mensal
+
+30 min
+Clientes em risco e inativos: plano de reativação
+Mensal
+
+20 min
+Ler feedback e satisfação: 1 melhoria para a equipa
+Mensal
+
+20 min
+Acertar dados com o CRM do parceiro
+Trimestral
+Início do trimestre
+2 h
+Campanhas e revisão dos objetivos
+Trimestral
+
+1 h
+Que parceiros e tipos de serviço rendem mais
+Anual
+Out–Nov
+1 dia
+Plano comercial, orçamento e metas do ano seguinte
+Anual
+Jan–Mar
+1 dia
+Planear os eventos de relacionamento de junho
+Notificações push
+• Resumo da manhã com os alertas do Painel.
+• Data especial: 6 semanas antes e 1 semana antes.
+• Follow-up no dia marcado.
+• Dia seguinte a um serviço: "preencher o report".
+• Parceiro sem contacto há 30 dias.
+Mensagens-modelo
+Textos prontos, com o nome e um detalhe pessoal preenchidos a partir da ficha, para enviar por email ou WhatsApp:
+1. Primeiro contacto (lead novo)
+2. Follow-up de proposta
+3. Agradecimento + pedido de feedback (dia seguinte)
+4. Data especial (4–6 semanas antes)
+5. Reativação (cliente em risco)
+6. Parceiro – manter interessado
+7. Reclamação – primeira resposta
+Os textos completos estão na folha "Modelos" da planilha.
+12. Requisitos técnicos, prioridades e perguntas
+Requisitos
+• Integração com o CRM do parceiro: importar clientes e contactos pelo ID. Sincronização automática se o CRM tiver API; caso contrário, importação por CSV.
+• Importação inicial da planilha Google Sheets "Hospitality & Client Management" (todas as folhas).
+• Web + mobile (iOS e Android), com a Ficha do cliente legível no telemóvel.
+• Anexos em cada serviço: fotos, menus, documentos.
+• Histórico de mimos por cliente: data, o quê, ocasião, custo. A planilha só guarda o último.
+• Permissões: hoje um utilizador; preparar para mais pessoas (chefs ou equipa com acesso só de leitura à ficha e ao briefing).
+• RGPD: consentimento registado por cliente, exportação e apagamento de dados a pedido, acesso protegido, registo de quem consultou ou alterou.
+• Exportação de qualquer lista para Excel.
+• Configurações editáveis: listas de escolha, limites de dias, probabilidades por etapa.
+Prioridades sugeridas
+1. Fase 1: Clientes, Ficha do cliente com histórico, Serviços, Datas especiais, Painel básico.
+2. Fase 2: Pipeline, Parceiros, Ocorrências, notificações.
+3. Fase 3: Metas, Eventos de relacionamento e convidados, mensagens-modelo, integração automática com o CRM.
+Perguntas para o programador
+[ ] O CRM do parceiro tem API? Que dados permite ler e escrever?
+[ ] App nativa, web app instalável ou outra solução?
+[ ] Onde ficam alojados os dados e como se cumpre o RGPD?
+[ ] Envio de mensagens: só copiar o texto, ou envio direto por email e WhatsApp Business?
+[ ] Prazo e custo por fase.
+Material de apoio
+• Planilha Google Sheets "Hospitality & Client Management" (protótipo com dados de exemplo).
+• Mapa mental do departamento (whiteboard).

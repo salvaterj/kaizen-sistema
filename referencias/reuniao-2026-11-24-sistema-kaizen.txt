@@ -1,0 +1,785 @@
+nov. 24, 2026
+
+## **Kimi \- Sistema Kaizen**
+
+Anexos [Kimi - Sistema Kaizen](https://calendar.google.com/calendar/event?eid=N2xiZGdhNzI3MG0xazlxc3JxNGNwaG1lY2cganVsaWFub0BvY3RhbmlzLmNvbS5icg)
+
+Registros da reunião [Transcrição](https://docs.google.com/document/d/1CKJk9Za3Lna-GViYO84mi90Cj5bTA2cQLp8VN8352wk/edit?usp=drive_web&tab=t.8ubgqt8esgz5) [Gravação](https://drive.google.com/file/d/1PF8rBrz0C4PyBGfhu1JzZUaaslEntz9m/view?usp=drive_web) 
+
+### **Resumo**
+
+Uso do ClickUp avaliado e vantagens do sistema próprio discutidas via integração.
+
+**Uso atual do ClickUp**  
+Equipe utiliza ClickUp como calendário com recursos limitados devido a licença única.
+
+**Controle financeiro e RH**  
+Planilha Excel rastreia receitas enquanto contratos de RH exigem validação contábil.
+
+**Desenvolvimento de sistema próprio**  
+Sistema próprio centralizará dossiê de eventos e eliminará custos recorrentes por usuário.
+
+### **Decisões**
+
+## **Alinhada**
+
+* **Desenvolvimento de sistema próprio da Kaizen** A Kaizen decidiu desenvolver seu próprio sistema integrado em vez de expandir o uso pago do Clickup e de ferramentas financeiras separadas.  
+* **Priorização inicial do dossiê de eventos** A equipe definiu que o dossiê de eventos deve ser construído primeiro por ser o núcleo central que alimenta os demais fluxos do sistema.  
+* **Manutenção temporária de ferramentas atuais** Ficou acordado que a equipe continuará alimentando as ferramentas atuais para evitar perdas de dados e informações durante a transição.
+
+### **Próximas etapas**
+
+- [ ] \[Comercial Chefs Kaizen\] Exportar Tarefa: Exportar os dados e campos personalizados de uma tarefa representativa do Clickup em formato PDF para documentar o processo atual.  
+- [ ] \[Comercial Chefs Kaizen\] Documentar Campos: Solicitar ao Claude uma explicação detalhada sobre a função de cada campo da tarefa exportada para servir de guia ao desenvolvedor.  
+- [ ] \[Comercial Chefs Kaizen\] Enviar Dossiê: Enviar o documento final contendo os dados e as descrições dos campos do dossiê para análise e implementação do novo sistema.  
+- [ ] \[Comercial Chefs Kaizen\] Validar Encargos: Validar os valores e porcentagens de encargos com a contabilista para garantir a veracidade dos dados financeiros registrados.
+
+### **Detalhes**
+
+**Uso Atual do ClickUp pela Equipe**: Comercial Chefs Kaizen apresenta o uso atual do ClickUp como um dossiê de eventos e calendário para gerenciar inscrições, valores, equipes e anexar documentos como orçamentos, menus e comprovantes de transferência ([00:00:00](#00:00:00)). Como a equipe utiliza apenas uma licença de usuário, recursos avançados como atribuição de tarefas, definição de responsáveis e bate-papo integrado nas tarefas não podem ser explorados no dia a dia ([00:03:22](#00:03:22)).
+
+---
+
+**Avaliação de Viabilidade do ClickUp versus Sistema Próprio**: Juliano Fabretti Salvater analisa a viabilidade de expandir o uso do ClickUp para múltiplos usuários e aponta que, embora seja tecnicamente possível, o pagamento por assentos de usuários ainda deixaria lacunas importantes no controle financeiro e no CRM, que precisariam ser resolvidos externamente ([00:04:35](#00:04:35)).
+
+---
+
+**Controle Financeiro e Planilha de Custos**: Comercial Chefs Kaizen demonstra uma planilha Excel utilizada para rastrear receitas de eventos, valores sem IVA, custos totais, despesas com fornecedores e margens de lucro, visando corrigir distorções anteriores nos resultados ([00:07:42](#00:07:42)). Juliano Fabretti Salvater observa que, por se tratar de um processo de registro contínuo sem etapas transacionais complexas, essa rotina pode ser centralizada no sistema próprio da empresa ([00:12:13](#00:12:13)).
+
+---
+
+**Gestão de Recursos Humanos e Custos de Pessoal**: Comercial Chefs Kaizen detalha o controle de RH interno, abordando contratos de trabalho europeus, discrepâncias entre salários declarados e líquidos pagos por fora, além de provisões para a segurança social ([00:13:15](#00:13:15)). Como os cálculos baseiam-se em tabelas preliminares devido à ausência de retornos da contabilista, Juliano Fabretti Salvater recomenda validar formalmente esses dados com a profissional responsável antes do próximo ano ([00:15:07](#00:15:07)).
+
+---
+
+**Testes do Protótipo e Fluxos Operacionais**: Ricardo testou o painel protótipo e aprovou a organização da visualização diária de tarefas, embora o ambiente seja um modelo estático que não salva dados definitivos de clientes ([00:17:02](#00:17:02)) ([00:19:15](#00:19:15)). Comercial Chefs Kaizen explica que o fluxo operacional real envolve atuações simultâneas entre Júlia na gestão de FnB, Ricardo nas etapas iniciais de prospecção, e Comercial Chefs Kaizen na operação e no RH ([00:20:41](#00:20:41)).
+
+---
+
+**Vantagens de um Sistema Centralizado e Próprio**: Juliano Fabretti Salvater argumenta que a construção de um sistema próprio hospedado em um servidor VPS elimina custos recorrentes por usuário e centraliza o dossiê de eventos, conectando automaticamente o cadastro de clientes, as baixas financeiras e o controle de acesso de novos colaboradores ([00:23:31](#00:23:31)). Comercial Chefs Kaizen e Juliano Fabretti Salvater concluem que o dossiê deve ser construído primeiro por constituir o núcleo operacional essencial que alimenta todos os demais módulos ([00:25:17](#00:25:17)).
+
+---
+
+**Integração de Inteligência Artificial e Exportação de Dados do ClickUp**: Juliano Fabretti Salvater orienta Comercial Chefs Kaizen a conectar um plugin do Claude diretamente ao ClickUp utilizando o identificador de tarefas para extrair campos personalizados e metadados ([00:28:10](#00:28:10)). Comercial Chefs Kaizen utilizará o Claude para gerar descrições detalhadas de cada campo e estruturar o dossiê, cujo resumo será enviado a Juliano Fabretti Salvater para orientar o desenvolvimento do novo sistema centralizado ([00:30:18](#00:30:18)) ([00:32:09](#00:32:09)).
+
+*Revise as anotações do Gemini para checar se estão corretas. [Confira dicas e saiba como o Gemini faz anotações](https://support.google.com/meet/answer/14754931)*
+
+*Como está a qualidade de **destas observações?** [Responda a uma breve pesquisa](https://google.qualtrics.com/jfe/form/SV_5bXzKQfylMIhSXc?confid=-pTM62h02Hd3RYXjYRqYDxIUOAIIigIgABgFCA&detailLevel=standard&hasImages=False&entryPoint=footerMain&isGoogler=False&lang=pt-BR) para nos dar seu feedback, incluindo o quanto as observações foram úteis para o que você precisa.*
+
+nov. 24, 2026
+
+## **Kimi \- Sistema Kaizen \- Transcrição**
+
+### **00:00:00** {#00:00:00}
+
+**Comercial Chefs Kaizen:** a real viabilidade de tipo, porque o Bruno entrou nessa p de tipo fazer o nosso clickup, né?
+
+**Juliano Fabretti Salvater:** Hm.
+
+**Comercial Chefs Kaizen:** Aí eu queria entender o quanto que isso realmente, tipo assim, é de fato possível, entendeu? E daí talvez ã talvez ia ser legal eu compartilhar com você como a gente tem usado o Clickup,
+
+**Juliano Fabretti Salvater:** Boa. Pode ser.
+
+**Comercial Chefs Kaizen:** né? Tá. Então, calma aí, deixa eu vou compartilhar aqui. Ai, ã, compartilhar o tá vendo não, né? Tá vendo?
+
+**Juliano Fabretti Salvater:** Agora tô M.
+
+**Comercial Chefs Kaizen:** Tá. Ã, tá pronto. Basicamente, né, como ele não tava, tá, como ele tava só pagando um usuário, a gente só tá usando como dossiê de eventos, né? Tipo, então, basicamente aqui eu tenho os concluídos. Ahã. Ah, aqui eu só tenho concluídos porque esse é o o que tudo que a gente já fez aí.
+
+**Juliano Fabretti Salvater:** Tá.
+
+**Comercial Chefs Kaizen:** Vou entrar em qualquer m\*\*\*\* aqui só para Aí aqui eu tenho as inscrições, valores, quem prospectou, quem vai ser equipe, blá blá blá.
+
+### **00:01:18**
+
+**Comercial Chefs Kaizen:** E também muito importante, eu tenho um lugar para anexar os arquivos que são correspondentes a esse, tá ótimo aqui a internet. Ah, os arquivos que são correspondentes a esse esse evento, ou seja, eu coloco o orçamento, eu coloco o menu, eu coloco o comprovante de transferência, etc e tal. Aí, isso é a versão anterior que a gente tava usando, só que esses dias, como deu uma baixada, eu dei uma repaginada e aí eu criei aqui esse segundo. Eu não queria mudar aquele, senão eu ia perder o meu registro, né? Mas aí agora a gente tá trabalhando nesse aqui. Ã, vou entrar em qualquer um. Vai PAT, por exemplo. Esse é o que a gente fez sexta-feira passada, que precisa levar aí aqui já em campos, eu já tenho os campos que o ser humano do comercial preenche, ã, o FnB, que no caso é a Júlia, e operação, que sou eu, né? Então, se o grupo foi feito, o horário, blá blá blá, e aí mesma coisa aqui os anexos.
+
+### **00:02:21**
+
+**Comercial Chefs Kaizen:** Ã, no caso, esse tá com um pagamento pendente, né? Ã, e basicamente é isso que a gente tá usando, mas ele é um mapa muito importante pra gente. Os meninos, inclusive não leem ele na lista, eles geralmente abrem o próprio calendário para se guiar, o que também é importante pra gente. Ã, mas é isso, entendeu? Tipo, é assim que a gente tem usado.
+
+**Juliano Fabretti Salvater:** O o calendário, vocês estão utilizando a data da tarefa para preencher o calendário ou o que que é?
+
+**Comercial Chefs Kaizen:** Exato. Uhum.
+
+**Juliano Fabretti Salvater:** Eh
+
+**Comercial Chefs Kaizen:** Tipo, no caso, ai c aqui essa mona aqui. Aí no que eu coloquei a data aqui, às vezes é private chef, então não é um dia só, né? Então dia é uma sequência de uma semana e do dia tal e aí ele vai cai ali direto no calendário, ó. E aí, por exemplo, esse, no caso, foi o Ricardo que fechou, ele que fez toda essa esse preenchimento e só tá o comercial aqui.
+
+### **00:03:22** {#00:03:22}
+
+**Comercial Chefs Kaizen:** Aí a gente vai seguindo assim. O meu sonho ia ser ter vários usuários aqui, porque daí a gente consegue eh atribuir tarefas,
+
+**Juliano Fabretti Salvater:** Cover.
+
+**Comercial Chefs Kaizen:** a gente consegue usar uma coisa que eu ia gostar muito de usar aqui dentro, se eu tivesse vários usuários, ia ser o próprio chat dentro da tesque, né? Porque daí a gente começa a tipo mandar recado marcando o ser humano que precisa fazer e tal. Mas é isso.
+
+**Juliano Fabretti Salvater:** Tá. E aí, tirando isso daí, toda aquela parte que a gente montou no outro não tá aí.
+
+**Comercial Chefs Kaizen:** Não tá aqui porque aquilo é a parte do Ricardo, né? Meio que Ai,
+
+**Juliano Fabretti Salvater:** É.
+
+**Comercial Chefs Kaizen:** socorro. Então, não é isso. Só que aí o que o Bruno queria fazer seria
+
+**Juliano Fabretti Salvater:** Amen.
+
+**Comercial Chefs Kaizen:** integrar, bom, enfim, eh basicamente fazer o dashboard do da galera lá dentro também, que é o que exatamente que a gente conseguiria fazer no Clickup. Então, para isso, eu precisaria conseguir criar tesques.
+
+### **00:04:35** {#00:04:35}
+
+**Comercial Chefs Kaizen:** Nessa tesque colocar eh vencimento da tesquec, atribuir responsáveis para daí isso conseguir cair no dashboard de cada ser humano.
+
+**Juliano Fabretti Salvater:** Sim, cada um deles tem o teu próprio painel de tarefas, vamos se dizer assim, né?
+
+**Comercial Chefs Kaizen:** Exato. E daí, tipo, a ideia, na verdade, é você ter o, tipo, o meu, por exemplo, entrei com o usuário Kim, aí no hoje tem as minhas coisas, ah, tem isso que vai vencer, tem aquilo que tá para daqui a três dias, blá blá blá, mas aí o Bruno, se entra no dashboard da equipe, consegue visualizar o progresso e o que que cada um tá fazendo ali.
+
+**Juliano Fabretti Salvater:** Tá, vamos lá. Viável é dá para fazer.
+
+**Comercial Chefs Kaizen:** Uhum.
+
+**Juliano Fabretti Salvater:** Esse é o Agora sim, eh, eu acho que para valer a pena esse esforço, tem que personalizar ao máximo coisas que o Clickup não consegue fazer. É uma pergunta para você assim,
+
+**Comercial Chefs Kaizen:** Ага.
+
+**Juliano Fabretti Salvater:** tipo, Ju, beleza, hoje eu fiz uma adaptação no Clickup, mas tem coisa que ainda vocês não conseguem controlar no Clickup mesmo nesse seu dossier novo?
+
+### **00:05:43**
+
+**Juliano Fabretti Salvater:** Esquece a questão do usuário. Do usuário eu entendi. Tipo, tarefa não dá. Mas tirando isso, tem mais alguma coisa que vocês não têm lá dentro?
+
+**Comercial Chefs Kaizen:** a gente não consegue integrar o resto das coisas tal qual a gente conseguiria dentro do
+
+**Juliano Fabretti Salvater:** do sistema de vocês,
+
+**Comercial Chefs Kaizen:** Acho, é acho que meio que é só isso,
+
+**Juliano Fabretti Salvater:** que é o financeiro,
+
+**Comercial Chefs Kaizen:** porque o resto
+
+**Juliano Fabretti Salvater:** que é o financeiro, que é o controle de cadastro de leite que entra em contato.
+
+**Comercial Chefs Kaizen:** Sim, mas ã o financeiro, tipo controle financeiro mesmo vai ficar fora. a gente decidiu, inclusive eh uma um dos ajustes que a gente ia fazer era cortar onde tem tá escrito metas e resultados. Ah, a talvez só divulgar a meta do mês de faturação, sabe? uma coisa assim, eh, para eles saberem quanto que a gente tá conseguindo seguir a faturação. Mas obviamente pra gente ter uma meta de faturação, eu e o Bruno, a gente precisa sentar ver os nossos custos fixos, que é um processo que, tipo assim, literalmente não tinha restreio de custo algum da empresa, né?
+
+### **00:06:51**
+
+**Comercial Chefs Kaizen:** E para mim, que sou uma analfabeta no assunto, tá demorando um pouco para eu correr atrás, mas tipo assim, a gente tá começando a ter algum registro. Então, eu acho que pro ano que vem, o meu meu sonho é literalmente a gente conseguir eh colocar metas de faturação que façam sentido com os nossos gastos fixos e, enfim, ter um rastreio da do quão saudável a empresa tá financeiramente, né?
+
+**Juliano Fabretti Salvater:** É porque se a gente deixar aqui, nãoaria tirar aqui. Se vai mexer com o usuário, restringe ao usuário, restringe ao usuário do Bruno, a você.
+
+**Comercial Chefs Kaizen:** Perfeito.
+
+**Juliano Fabretti Salvater:** Você não é
+
+**Comercial Chefs Kaizen:** Mas é legal compartilhar a parte da da meta de faturação.
+
+**Juliano Fabretti Salvater:** beleza. Mas de faturação, OK. Mas eh eu acho que se você vai ter um registro, porque eu penso assim, se você concorda, eu tenho a entrada do cliente que tá ali no meu sistema, né? Eu vou cadastrar ele.
+
+**Comercial Chefs Kaizen:** Mhm.
+
+**Juliano Fabretti Salvater:** Aí eu tenho meus orçamentos,
+
+### **00:07:42** {#00:07:42}
+
+**Comercial Chefs Kaizen:** Mhm.
+
+**Juliano Fabretti Salvater:** aí eu tenho minhas tarefas, eu tenho os meus eventos, aí eu tenho meus fornecedores. Se eu tenho tudo ali,
+
+**Comercial Chefs Kaizen:** Uhum.
+
+**Juliano Fabretti Salvater:** faz muito sentido eu ter o controle de entrada financeira e saída financeira ali também fica tudo ali.
+
+**Comercial Chefs Kaizen:** Então, mas aí eu teria que dar baixa de custos lá,
+
+**Juliano Fabretti Salvater:** Vai, vai ter que dar.
+
+**Comercial Chefs Kaizen:** tá? Então você quer ver como que tá a minha minha planilha financeira?
+
+**Juliano Fabretti Salvater:** É,
+
+**Comercial Chefs Kaizen:** Porque tá tá tá.
+
+**Juliano Fabretti Salvater:** deixa eu ver.
+
+**Comercial Chefs Kaizen:** Então vamos lá. Partilhar o ecrã. Par tirar ecran inteiro, tá? Vamos lá. Olha como eu tô trabalhando agora na parte de RH, mas pronto. Agora eu tenho os eventos, ã, o nome do evento, que, né, seria basicamente o código que ele vai buscar lá depois, o nome do cliente, valor vendido, valor sem IVA, que é o que depois eu vou puxar o resultado, ã, custos totais, porque isso daqui é uma somatória da do lançamento de custos e isso daqui tem sido muito bom para mim, porque o Bruno sempre vem, tipo assim, ah, você consegue pegar tudo que a gente pagou pro ser humano tal.
+
+### **00:08:50**
+
+**Comercial Chefs Kaizen:** Ah, sim, consigo, consigo filtrar. Então, filtro aqui para mim é muito importante. Ou tipo, ah, eu quero revisar todos os custos porque eu vou, vou jogando aqui no f\*\*\*-se, né? Tipo, não tá em ordem. Então, aí, ah, eu quero puxar todos os os custos do Adar. Aí eu vejo tudo que a gente gastou e por que a gente gastou e blá blá blá. Então isso é importante. Aí o que tá pago, né, que enfim deve ser 100% sempre. Custos em aberto, ã, lucro, margem. E aqui eu coloquei isso porque tava começando a distorcer muito meu resultado, porque ã, eu fazia o cadastro de evento e como eu não tinha colocado todos os custos ainda, me dava uma margem que era irreal, né? Ou seja, aqui tem o meu lançamento Cuta. Ai, aqui eu tenho lançamento de custos. Então, o fornecedor é importante também que eu coloque o nome do negócio, que daí eu consigo puxar tudo que eu paguei na pra horta do bairro ano passado.
+
+### **00:09:57**
+
+**Comercial Chefs Kaizen:** Descrição para eu ter referência, tá pago ou não. Ai, tá aí. gastos da empresa são tipo, ah, comprou um iPhone, comprou almoço, comprou sei que lá. Aí, ã, aqui, né, no gasto da empresa é onde eu tava colocando o salário da galera, só que isso era o que tava me tava me f\*\*\*\*\*\* bastante, porque ã eu precisava de mais controle em relação ao RH interno, né? Tá, isso daqui o resumo anual tá no lugar errado, mas ele me dá o mês, o faturamento, o custo, ã, adicionais é a categoria, né? Então, tipo, dentro do lançamento de custo, eh, a categoria de gasto aqui é importante para mim para eu conseguir ter traquear isso também, ã, quando tem coração, blá blá blá blá blá. Aí gasto da empresa e o RH interno. Eu comecei a traquear isso tudo a partir de, tipo, dia 20 de agosto, então eu ainda tenho muita pouca coisa, né?
+
+**Juliano Fabretti Salvater:** Sim.
+
+**Comercial Chefs Kaizen:** Ã, aí eu tenho o lucro e a margem.
+
+### **00:11:04**
+
+**Comercial Chefs Kaizen:** Aí aqui é onde eu estou batendo a minha cabeça atualmente, porque eu tô tentando organizar os gastos de empresa, né? Então aqui eu tenho, tô começando a cadastrar o funcionário, né? tipo que daí eu consigo tipo ter realmente os custos menores aqui. Aí nesse dia RH interno aqui é como se eu fosse dar baixa, por exemplo, no no mês da Mallorca, eu e a Júlia a gente ganhou um bônus de 200 €. É aqui que eu vou trackar isso aí. O o aqui é o resumo do mês, por exemplo, entendeu? Hã, e aí tudo isso, só que isso eu tô fazendo tipo literalmente ao vivo. Eu ainda não tô tô tô vendo isso aqui, se isso aqui tá funcionando. E aí teoricamente tudo vem aqui parar ã no resumo anual. Ou seja, é bastante coisa, né? Tipo, seria meio que fazer um aplicativo da empresa, né? Tipo assim, uma coisa muito grande.
+
+**Juliano Fabretti Salvater:** É, mas como é muito registro, só não tem tipo eh, como é que se diz?
+
+### **00:12:13** {#00:12:13}
+
+**Juliano Fabretti Salvater:** Não tem nenhuma complexidade de ficar mandando tipo assim, ah, você faz e já emite um documento, já sobe para outro lugar, já puxa um DRE, é mais um registro. Tanto que você tá conseguindo controlar dentro de um Excel, né? Tá conseguindo fazer.
+
+**Comercial Chefs Kaizen:** Sim.
+
+**Juliano Fabretti Salvater:** Não chega a ser tão complexo, mas hoje o vi que você lança ali, basicamente você lança todos os meses e todo dia, né? O custo dos eventos. Ah, surgiu um custo, você lança, beleza? E o custo fixo mensal é fixo mensal, vai se repetir todos os meses, tirando um extra ou não que aconteceria no meio do caminho. É isso.
+
+**Comercial Chefs Kaizen:** Certo? Sim.
+
+**Juliano Fabretti Salvater:** He.
+
+**Comercial Chefs Kaizen:** Só que daí tem os extras que são escritório, por exemplo, aluguel e e tem os fixos que são RH, que aí agora que tipo assim, antes era só o Bruno e a Inês, agora sou eu, o Bruno, a contrato, né, que aí é uma coisa um pouco mais complexa, mas a Júlia também vai entrar e provavelmente o Ricardo, se ele passar da experiência, lá para fevereiro.
+
+### **00:13:15** {#00:13:15}
+
+**Comercial Chefs Kaizen:** Então, tipo, já uma coisa que eu tô me antecipando agora, porque eu vou precisar ter essa organização,
+
+**Juliano Fabretti Salvater:** A contrato o que que é? Desculpa que não sei.
+
+**Comercial Chefs Kaizen:** contrato mesmo, tipo contrato de trabalho que
+
+**Juliano Fabretti Salvater:** Ah, não entendi. É o contrário de trabalho aí. Como é que funciona aí na Europa? Tipo um CLT daqui.
+
+**Comercial Chefs Kaizen:** é um é literalmente um CLT daqui.
+
+**Juliano Fabretti Salvater:** É o CLT daí.
+
+**Comercial Chefs Kaizen:** É,
+
+**Juliano Fabretti Salvater:** E você o a empresa paga mais por isso, paga por fora. Como é que funciona? apaga você.
+
+**Comercial Chefs Kaizen:** não paga muit.
+
+**Juliano Fabretti Salvater:** Mais
+
+**Comercial Chefs Kaizen:** Então é isso, tipo, olha esse babado aqui, velho. Cacete de agulha. Pera aí, ó. Eu vou mostrar o meu caso, tá? Ã,
+
+**Juliano Fabretti Salvater:** Uhum.
+
+**Comercial Chefs Kaizen:** cadê eu? Socorro. a equipes. Pronto. Então aqui eu tenho a Kim,
+
+### **00:14:02**
+
+**Juliano Fabretti Salvater:** Uhum.
+
+**Comercial Chefs Kaizen:** o meu salário que é, ou seja, pro governo eu recebo, eu recebo isso aqui, mas na verdade eu recebo isso aqui.
+
+**Juliano Fabretti Salvater:** Certo.
+
+**Comercial Chefs Kaizen:** Só que dentro disso, eh, isso daqui tá indo pro governo, ou seja, o isso daqui eu que tô pagando.
+
+**Juliano Fabretti Salvater:** pouco, certo.
+
+**Comercial Chefs Kaizen:** Ã, esse daqui é o montante que faltaria para eu receber o que eu recebo. Então isso é o que o Bruno me paga por fora, porque a gente acordou o valor que pinga na conta e não tipo o valor originário, entendeu?
+
+**Juliano Fabretti Salvater:** Beleza.
+
+**Comercial Chefs Kaizen:** Então tem todos esses valores aí tem subsídio porque é o 14 13º 14º. Aí essa é a provisão de segurança social que é não sei qual que seria o equivalente daí. Talvez de FG, não sei. Ã, e esse é o valor total pra empresa. Só que isso daqui ainda eu só estou especulando porque a o contabilista do Bruno tá me dando calote já faz uns tempo, então não sei de certo.
+
+### **00:15:07** {#00:15:07}
+
+**Comercial Chefs Kaizen:** E aí tem subsídio de refeição, entendeu? É, é um pouco mais coisas.
+
+**Juliano Fabretti Salvater:** É, é, é alto também, né? querer o Brasil, assim, o Brasil é uma pessoa registrada, sei lá, ela ganha 4.000 na carteira, por exemplo, que eu tenho caso aqui. Aí,
+
+**Comercial Chefs Kaizen:** É,
+
+**Juliano Fabretti Salvater:** mais 60% desse valor é é imposto.
+
+**Comercial Chefs Kaizen:** exatamente. Só que isso eu pago tanto imposto, isso que o meu salário declarado ainda é mais baixo do que eu realmente recebo. Se eu tivesse o que eu recebo declarado, aí fodeu, entendeu? E aí o que eh a gente vai fazer com os próximos é diminuir ainda mais o base para entendeu, né?
+
+**Juliano Fabretti Salvater:** fazer essa jogada, né?
+
+**Comercial Chefs Kaizen:** É isso aqui. Daí eu preciso estar traqueando isso, tipo assim, quanto que eu tô pagando paraa segurança social, quanto que eu tô pagando pro RS, porque são valores que eventualmente vão voltar, entendeu?
+
+**Juliano Fabretti Salvater:** Mas quem te passou isso foi a contabilista.
+
+**Comercial Chefs Kaizen:** Não foi a minha cabeça mesmo.
+
+### **00:16:07**
+
+**Comercial Chefs Kaizen:** Eu estou para confirmar isso com ela porque minha cabeça não, né? Muito cloud, muita internet e e como tão as coisas de
+
+**Juliano Fabretti Salvater:** pesquisa.
+
+**Comercial Chefs Kaizen:** 2027, ã porque ela tá me dando calote, então, tipo, eu realmente ainda não bati a veracidade desses valores e dessas porcentagens, porque eu tô pegando do da tabela que foi divulgada em no começo de 2026, entendeu? Tipo,
+
+**Juliano Fabretti Salvater:** Você não faz,
+
+**Comercial Chefs Kaizen:** não sei se é a aplicação.
+
+**Juliano Fabretti Salvater:** você não faz ideia se realmente vai ficar válido o ano que vem isso, né?
+
+**Comercial Chefs Kaizen:** Exatamente. Mas também eu peguei com base no meu olerite, então alguma coisa de certo está.
+
+**Juliano Fabretti Salvater:** É, não tá não deve tá totalmente fora, mas seria legal validar com ela qualquer coisa antes.
+
+**Comercial Chefs Kaizen:** Sim, sim. Não, mas a gente já tá fazendo uma bela de uma pressão para ela não fugir da próxima reunião.
+
+**Juliano Fabretti Salvater:** Tá, agora deixa eu perguntar, você testou o que eu mandei? Vocês olharam?
+
+**Comercial Chefs Kaizen:** Não, você mandou para mim.
+
+### **00:17:02** {#00:17:02}
+
+**Juliano Fabretti Salvater:** Mandei aquele dia na reunião que eu mandei o o painel para você.
+
+**Comercial Chefs Kaizen:** Ah, sim, sim, sim, sim, sim, sim. Desculpa. Achei que você tinha me mandado uma planilha financeira. Não. Sim. Testamos. Testamos. Na verdade, quem mais testou foi o Ricardo. Ele deu alguns feedbacks, tipo, principalmente o que ele mais ficou tesudo e que não quer que mude, é exatamente como aparece a organização do hoje para ele.
+
+**Juliano Fabretti Salvater:** Como assim?
+
+**Comercial Chefs Kaizen:** O hoje que é tipo seria o menuzinho da esquerda o primeiro, tipo a organização. Ele falou: "Mano, eu sinto que eu consigo ter 70 milhões de de clientes e não me perder.
+
+**Juliano Fabretti Salvater:** É porque fica fácil aquele modelo,
+
+**Comercial Chefs Kaizen:** com aquele modelo.
+
+**Juliano Fabretti Salvater:** né? É o que ele tem que fazer hoje,
+
+**Comercial Chefs Kaizen:** Exatamente. Ele tá bem apegado com isso, inclusive. Hã,
+
+**Juliano Fabretti Salvater:** tá? Você olhou a parte ali, tipo, de eventos, cadastros, essas coisas ou não?
+
+### **00:17:58**
+
+**Comercial Chefs Kaizen:** olhei, olhei.
+
+**Juliano Fabretti Salvater:** Tem alguma consideração que você quer fazer? É que você tá usando o Cap,
+
+**Comercial Chefs Kaizen:** Eh,
+
+**Juliano Fabretti Salvater:** né?
+
+**Comercial Chefs Kaizen:** então é exatamente isso. Eu preciso que tudo o que eu tenho no Clickup consiga tá lá para eu parar de usar o Clickup e consiga dar baixa lá, né?
+
+**Juliano Fabretti Salvater:** Acho que sim.
+
+**Comercial Chefs Kaizen:** Basicamente, porque assim, o que eu pensei, eventualmente quando a gente fizer as mudanças, no que eu tiver cadastrando ã o evento no dossiê, porque o o dossier em si ainda não existe,
+
+**Juliano Fabretti Salvater:** Não.
+
+**Comercial Chefs Kaizen:** aí ele automaticamente vai passar as informações pros outros lugares.
+
+**Juliano Fabretti Salvater:** Sim.
+
+**Comercial Chefs Kaizen:** Porque hoje em dia quando você tá cadastrando evento, tipo, eu tenho que perguntar do nada lá, chefe, ou não sei quê, tipo, o processo que a gente faz em equipe não tá conduzendo com o jeito que tá lá atualmente. É isso que a gente tinha que mudar para eu conseguir começar a operar lá, entendeu? Mas atualmente o que que a gente vai fazer enquanto a gente não faz essas mudanças, mas também para não deixar aquilo lá parado, o Ricardo, eu vou continuar usando clickup e o Ricardo vai literalmente puxa pescar lá e dar baixa lá, entendeu?
+
+### **00:19:15** {#00:19:15}
+
+**Juliano Fabretti Salvater:** O Ricardo tá usando o sistema lá já.
+
+**Comercial Chefs Kaizen:** Ele testou,
+
+**Juliano Fabretti Salvater:** Ah,
+
+**Comercial Chefs Kaizen:** mas tipo,
+
+**Juliano Fabretti Salvater:** tá.
+
+**Comercial Chefs Kaizen:** não é, não tá tendo mesmo pessoas para tá usando,
+
+**Juliano Fabretti Salvater:** É porque é não.
+
+**Comercial Chefs Kaizen:** entendeu?
+
+**Juliano Fabretti Salvater:** E não é nem isso também. Não dá para salvar nada lá. Aquilo ali é tudo mocap,
+
+**Comercial Chefs Kaizen:** Eu não sei o que é isso.
+
+**Juliano Fabretti Salvater:** né? Ele não fica salvo. Map é como se fosse uma foto do momento. Assim, ele só tira uma foto do momento.
+
+**Comercial Chefs Kaizen:** Ah, então tipo assim, ainda bem que ele não começou a criar carteira de cliente lá. É isso.
+
+**Juliano Fabretti Salvater:** É, não, não, não é para aquela carteira de cliente,
+
+**Comercial Chefs Kaizen:** Ah, você ouviu isso,
+
+**Juliano Fabretti Salvater:** porque aquele não salva,
+
+**Comercial Chefs Kaizen:** né, Ricardo? Eu sei, eu já sei. Ah, tá, já sab.
+
+**Juliano Fabretti Salvater:** ele já sabia.
+
+### **00:19:47**
+
+**Comercial Chefs Kaizen:** Tá,
+
+**Juliano Fabretti Salvater:** É, não é, não é para fazer nada lá, era para realmente só testar,
+
+**Comercial Chefs Kaizen:** tá.
+
+**Juliano Fabretti Salvater:** tá? O que que eu vou precisar então de você? Se for possível, você consegue me mandar um print em PDF de um dossiê que você tem bem preenchidinho aí com todas as informações?
+
+**Comercial Chefs Kaizen:** Consigo do novo.
+
+**Juliano Fabretti Salvater:** Pega de um dossiê do novo, né? do que você fez agora novo. Eh,
+
+**Comercial Chefs Kaizen:** Aham.
+
+**Juliano Fabretti Salvater:** e se for o caso, a gente gravou um vídeo aqui, mas beleza, dá uma, você pega o cloud e dá uma explicada embaixo assim, o que que é cada campo, para que que você usa. E aí assim, eu não eu não eu não sei o processo inteiro de vocês, mas teve uma coisa que me chamou atenção, tipo falou assim, Ju, não estamos no momento de que o fluxo operacional da empresa segue o mesmo fluxo do dossiê. Então o que que eu entendo com isso? Muitas vezes esse dossiê pode ir e voltar para responsáveis diferentes, né?
+
+### **00:20:41** {#00:20:41}
+
+**Juliano Fabretti Salvater:** Então de repente vai para alguém da operação. Quer dizer, porque o fluxo correto é o quê? Sai do comercial,
+
+**Comercial Chefs Kaizen:** Eu e Júlia,
+
+**Juliano Fabretti Salvater:** vai pro quem que é depois comercial?
+
+**Comercial Chefs Kaizen:** mas é porque muitas vezes eu atuo como comercial, né? Tipo, então, mas não, na verdade, eu tava me referindo ao processo no aplicativo, ele lá não faria sentido. No clicap faz sentido.
+
+**Juliano Fabretti Salvater:** no cli.
+
+**Comercial Chefs Kaizen:** Não clica faz sentido porque é como se fosse um livro aberto que todo mundo entra a qualquer momento e preenche lá o que for,
+
+**Juliano Fabretti Salvater:** É por isso que faz sentido,
+
+**Comercial Chefs Kaizen:** né?
+
+**Juliano Fabretti Salvater:** né? Agora imagine um clickup que você tem vários usuários, que é o seu sistema, qual que é o fluxo correto? Comercial e depois quem?
+
+**Comercial Chefs Kaizen:** Eu sim.
+
+**Juliano Fabretti Salvater:** você. E aí você que designa para quem que tem que depois preencher alguma coisa? Ah, Júlia ou volta pro Ricardo.
+
+### **00:21:28**
+
+**Comercial Chefs Kaizen:** Não, porque é meio que simultâneo. Eu acho que depois o Ricardo é Kim e Júlia, porque ela aí ela eu ataco RH e operação e ela ataca FnB, tipo, ele dá o briefing e a gente começa a atuar automaticamente. Só que se vier para mim eu consigo atribuir funções, né, lá dentro.
+
+**Juliano Fabretti Salvater:** O que que é esse FMBI da da Júlia? Que quer dizer isso? É o fornecedor.
+
+**Comercial Chefs Kaizen:** Não, FnB quer dizer que ela é a gestora de Food and Beverage.
+
+**Juliano Fabretti Salvater:** Ah,
+
+**Comercial Chefs Kaizen:** Basicamente é o nome que a gente tá dando para ela.
+
+**Juliano Fabretti Salvater:** tá. Agora entendi.
+
+**Comercial Chefs Kaizen:** É,
+
+**Juliano Fabretti Salvater:** O nome que a gente tá dando para ela. É ótimo.
+
+**Comercial Chefs Kaizen:** é conexões lá, sei lá. E ela é FBI.
+
+**Juliano Fabretti Salvater:** Não. Beleza. Então aí ela basicamente ela cuida de toda, cuida junto com você de tudo, né? A partir na questão você cuida de RH e e compras e e ela cuida do evento em
+
+### **00:22:19**
+
+**Comercial Chefs Kaizen:** Exatamente,
+
+**Juliano Fabretti Salvater:** si.
+
+**Comercial Chefs Kaizen:** exatamente. E é muito importante que ela saiba em que ponto eu tô também, etc e tal. Tipo, então que se que seja um livro aberto é importante, só que melhor ainda seria que se fosse um livro aberto que todo mundo consegue ver, só que ã individualmente a gente tem a nossa o nosso dashboard ali para priorizar e etc e tal, né?
+
+**Juliano Fabretti Salvater:** Tá bom. Você consegue fazer,
+
+**Comercial Chefs Kaizen:** Que é uma coisa que não existe.
+
+**Juliano Fabretti Salvater:** você consegue fazer isso que eu te pedi do dos do dossiê do clicar, velho.
+
+**Comercial Chefs Kaizen:** Uhum.
+
+**Juliano Fabretti Salvater:** Tem um compartilhar ali dentro do você compartilha ele em PDF, dá uma discutida com o Cloud para você depois trazer embaixo ali a explicação de cada campo, para que que serve, quando preenche, quem que é responsável por cada coisa, só para poder usar isso material.
+
+**Comercial Chefs Kaizen:** Tá? Então, basicamente a conclusão é a gente realmente,
+
+**Juliano Fabretti Salvater:** Eu
+
+**Comercial Chefs Kaizen:** tipo, você acha que realmente vale a pena a gente parar e realmente criar um negócio complexo, sucente que faça tudo tá centralizado lá dentro, tal qual planilha de Excel de custos e clickup e a p\*\*\*\* toda e CRM e tudo.
+
+### **00:23:31** {#00:23:31}
+
+**Comercial Chefs Kaizen:** Угу.
+
+**Juliano Fabretti Salvater:** acho que vale assim, porque assim, pensando, vamos pensar o clicar, se vocês forem pagar para usuário Bruno crescendo empresa, vocês estão em quatro hoje aí no total, se eu pagar quatro usuários no clicar, você vai gastar Tá em média, acho que tá \$9 cada cada usuário, né? Tá \$5 aí. Vai, cadê 30 por mês? Beleza, mas isso é só o click. vocês ainda vão ter que resolver a questão do financeiro por fora. Isso ainda vai ter que resolver a questão de controle de CRM por fora, porque você não vai resolver tudo isso dele no clicar,
+
+**Comercial Chefs Kaizen:** Claro.
+
+**Juliano Fabretti Salvater:** só se tiver um tempo de curva muito grande para poder montar tudo. Então, entendendo isso e entendendo que vocês querem efetivamente entregar uma boa experiência, eu acho melhor sim fazer o sistema da própria Kaizen e é assim, o custo é muito menor. Pode ser ter um custo de investimento maior para produtiv no começo? Pode, pode sim.
+
+### **00:24:26**
+
+**Juliano Fabretti Salvater:** Até o Bruno já tinha me pedido isso por conta das situações que a gente tem junto. Ele falou: "Ju, de repente eu passo isso para dentro aqui e fica para mim". Só que se justifica, entendeu? pro longo prazo,
+
+**Comercial Chefs Kaizen:** Não,
+
+**Juliano Fabretti Salvater:** porque é de você,
+
+**Comercial Chefs Kaizen:** e justifica muito também pro processo, porque eu tendo o dossiê lá dentro vai automaticamente alimentar a carteira de clientes e tipo, né,
+
+**Juliano Fabretti Salvater:** alimenta tudo,
+
+**Comercial Chefs Kaizen:** e vai
+
+**Juliano Fabretti Salvater:** alimenta tudo. Você tem o dos lá dentro, aí você, sei lá, fechou um fornecedor, pagou uma conta, ele alimenta no dos do que aquilo tá paga e alimenta o financeiro,
+
+**Comercial Chefs Kaizen:** Uhum.
+
+**Juliano Fabretti Salvater:** fez evento,
+
+**Comercial Chefs Kaizen:** Tá.
+
+**Juliano Fabretti Salvater:** entende que vira um é é tudo tudo tudo se alimenta, né? Tudo funciona. E aí o Bruno coloca numa VPS barata, deixa ali, faz controle de acesso para vocês. Ah, entrou alguém para auxiliar crimin administrativo. Cara, habilita o usuário, tá com barco, não paga mais para habilitar o usuário.
+
+### **00:25:17** {#00:25:17}
+
+**Comercial Chefs Kaizen:** Tá? Então, o próximo passo é a gente fazer criar esse dossiê lá dentro. A gente pensa em dashboard,
+
+**Juliano Fabretti Salvater:** É,
+
+**Comercial Chefs Kaizen:** o c\*\*\*\*\*\*, lá pra frente.
+
+**Juliano Fabretti Salvater:** é porque o dossiê, pelo que a gente tá conversando e eu entendi, ele é a base de tudo. Eu preciso dele porque ele ele onde eu tenho tudo. Eu tenho evento, eu tenho que foi fechado com comercial, eu tenho quando vai acontecer número de convidado, o que que vai ser entregue, quem que vai precisar ser fornecedor, eu tenho tudo dentro dele. Então, se ele é o meu core, é ele que eu preciso construir primeiro, né? Constrói ele primeiro,
+
+**Comercial Chefs Kaizen:** Aham.
+
+**Juliano Fabretti Salvater:** monta o processo em cima dele e já liga com o comercial, que aí o fluxo do Ricardo é basicamente gerar um pré-dossiê, né, vamos se dizer assim.
+
+**Comercial Chefs Kaizen:** Uhum. Uhum.
+
+**Juliano Fabretti Salvater:** E aí o
+
+**Comercial Chefs Kaizen:** Deixa eu te perguntar como é que faz esse negócio de importação do negócio?
+
+### **00:26:03**
+
+**Juliano Fabretti Salvater:** exportação?
+
+**Comercial Chefs Kaizen:** É. Aham. Da ã porque no caso eu teria que entrar numa tesque,
+
+**Juliano Fabretti Salvater:** Você pega isso.
+
+**Comercial Chefs Kaizen:** né? Ou seja, num evento e exportar,
+
+**Juliano Fabretti Salvater:** Abre ela. Abriu ela.
+
+**Comercial Chefs Kaizen:** certo? Sim.
+
+**Juliano Fabretti Salvater:** Lá em cima tem três pontinhos.
+
+**Comercial Chefs Kaizen:** Certo.
+
+**Juliano Fabretti Salvater:** Aí você vai ali, ó. Cadê? Pera aí.
+
+**Comercial Chefs Kaizen:** Arquivar
+
+**Juliano Fabretti Salvater:** Compartilhamento em permissão. Vai não, não, não. Na hora que vai não. Pera aí, pera aí, pera aí, perí, perí. Já achar aqui. Sumiu. Mover, converter, campo personalizado. Model racional.
+
+**Comercial Chefs Kaizen:** compartilhamentos e permissões, não, né?
+
+**Juliano Fabretti Salvater:** Não, pera aí. Eles troc só se eles trocar.
+
+**Comercial Chefs Kaizen:** Ó, os caras tão Ela
+
+**Juliano Fabretti Salvater:** É porque Exportar em PDF. Deixa eu ver se eu acho aqui.
+
+### **00:27:09**
+
+**Comercial Chefs Kaizen:** Mas e se eu pegar o link de se meter lá? Não dá não.
+
+**Juliano Fabretti Salvater:** É. Ah, não. Você até pode me mandar o link aí para mim.
+
+**Comercial Chefs Kaizen:** Não, tipo proclude pra gente montar esse
+
+**Juliano Fabretti Salvater:** Mas o o Cloud ele tem o o acesso do teu clip.
+
+**Comercial Chefs Kaizen:** não.
+
+**Juliano Fabretti Salvater:** Tem que dar o acesso para ele. O meu tem. Deixa, pera aí, deixa eu só ver uma coisa aqui que Ah, trocaram de lugar mesmo, ó. Vai nos três pontinhos.
+
+**Comercial Chefs Kaizen:** Aham.
+
+**Juliano Fabretti Salvater:** Aí você tem impressão agora impressão mais
+
+**Comercial Chefs Kaizen:** impressão apenas a descrição,
+
+**Juliano Fabretti Salvater:** tudo.
+
+**Comercial Chefs Kaizen:** tudo
+
+**Juliano Fabretti Salvater:** E aí você vai selecionar lá embaixo PDF, né? No caso, senão só vai imprimir mesmo. Aí tem o PDF ali embaixo, lado do cancelar o esquerda. Achou?
+
+**Comercial Chefs Kaizen:** sim, mas ele, tipo, depois que eu clico de em tudo, ele não faz nada.
+
+### **00:28:10** {#00:28:10}
+
+**Comercial Chefs Kaizen:** Mas eu vou dar um jeito.
+
+**Juliano Fabretti Salvater:** Não faz nada não. Pressão tudo o meu faz aqui.
+
+**Comercial Chefs Kaizen:** Não, ele desaparece aqui, ó.
+
+**Juliano Fabretti Salvater:** Deixa eu ver.
+
+**Comercial Chefs Kaizen:** Passilda aqui. Compartilhar. Ecrã, ó. Tô aqui, três pointinhos, impressão, tudo aí. Ele não segue comando.
+
+**Juliano Fabretti Salvater:** Ah, verdade. O meu segue.
+
+**Comercial Chefs Kaizen:** f\*\*\* de printar isso aqui que tem muita coisa oculta aqui, tá vendo?
+
+**Juliano Fabretti Salvater:** É bastante.
+
+**Comercial Chefs Kaizen:** Aí eu não vou conseguir.
+
+**Juliano Fabretti Salvater:** Ah, faz o seguinte, quer ver se tem o teu cloud aí?
+
+**Comercial Chefs Kaizen:** Tenho.
+
+**Juliano Fabretti Salvater:** Tô vendo o cloud. Vai ali no lá embaixo no Kaizen Pro lá embaixo. Vai em settings. Ã ah, não, teu plugin tá ali em cima. Ah, vocês estão no outro cloud. Fecha aí, fecha aí, fecha aí. Fecha aí. Vocês usam cloud compartilhado? Vai.
+
+### **00:29:12**
+
+**Comercial Chefs Kaizen:** A gente usa o mesmo.
+
+**Juliano Fabretti Salvater:** Ah, tá. Por isso, vai em plugin ali do lado esquerdo, procura clicar ali em cima. Achou. Clica aí, adiciona ali em cima,
+
+**Comercial Chefs Kaizen:** Adicionou onde?
+
+**Juliano Fabretti Salvater:** ó. Um add.
+
+**Comercial Chefs Kaizen:** Aqui
+
+**Juliano Fabretti Salvater:** Clica no K. O verde é grandão. Conectar.
+
+**Comercial Chefs Kaizen:** posso
+
+**Juliano Fabretti Salvater:** Pode normal. Ele não vai fazer nada que você não permita.
+
+**Comercial Chefs Kaizen:** e agora
+
+**Juliano Fabretti Salvater:** Agora abre uma conversa nova aí.
+
+**Comercial Chefs Kaizen:** conversa.
+
+**Juliano Fabretti Salvater:** É,
+
+**Comercial Chefs Kaizen:** Ah,
+
+**Juliano Fabretti Salvater:** abre um chat novo agora.
+
+**Comercial Chefs Kaizen:** tá, tá.
+
+**Juliano Fabretti Salvater:** Volta no teu click lá. Yeah.
+
+**Comercial Chefs Kaizen:** Ah, agora veio. Cacete de agulha. Calma aí. Tá, mas
+
+**Juliano Fabretti Salvater:** cancelar. Mas deu só te ensinar aí, ó. Você tá vendo que lado da onde tá ali o evento, vai pro seu mouse paraa esquerda, em cima do nome da Sofia tem um iconezinho chamado ID.
+
+### **00:30:18** {#00:30:18}
+
+**Comercial Chefs Kaizen:** sim.
+
+**Juliano Fabretti Salvater:** Clica nele. Beleza. Volta lá no cloud agora. pede para ele aí fala assim, Cláudio. É, vai ter que falar antes, né? Se você colar só isso não vai adiantar isso não.
+
+**Comercial Chefs Kaizen:** código e eu fazer o quê? Eh,
+
+**Juliano Fabretti Salvater:** Pega essa não,
+
+**Comercial Chefs Kaizen:** exporta.
+
+**Juliano Fabretti Salvater:** isso daí não é um código. Pega essa tarefa do Clicap.
+
+**Comercial Chefs Kaizen:** Ah,
+
+**Juliano Fabretti Salvater:** Isso é, isso é a tarefa. Pega essa tarefa do click.
+
+**Comercial Chefs Kaizen:** em PDF, tipo assim,
+
+**Juliano Fabretti Salvater:** Exporte em PDF todos os dados e campos personalizados. Aí você dá contexto para ele assim assim. Preciso passar isso para um program. Ah, depois que ele fizer,
+
+**Comercial Chefs Kaizen:** sim, sim, sim.
+
+**Juliano Fabretti Salvater:** você preciso passar isso para um programador que vai fazer.
+
+**Comercial Chefs Kaizen:** Pode deixar.
+
+**Juliano Fabretti Salvater:** Ó lá, ó. Já era.
+
+**Comercial Chefs Kaizen:** E mas tipo assim, agora o meu Cloud, ele tá atuando no meu click ou ele só tá com acesso, tipo, ou ele só sangra m\*\*\*\* de lá?
+
+### **00:31:17**
+
+**Juliano Fabretti Salvater:** Ele pode fazer o que você quiser lá. Pode preencher campo, criar dossier, fazer o caramba quatro lá.
+
+**Comercial Chefs Kaizen:** Tá, obrigada.
+
+**Juliano Fabretti Salvater:** Pronto, dei uma dei um monstro na mão de um ser humano.
+
+**Comercial Chefs Kaizen:** Nossa, agora minhas possibilidades são infinitas.
+
+**Juliano Fabretti Salvater:** Deixa eu te mostrar o que a gente tem aqui, então você vai pirar porque assim, a gente tem uma parada muito mais maluca com Clickup. A gente tem um coordenador de click que tem um agente por tipo de trabalho que coordena a agenda de cada um da equipe.
+
+**Comercial Chefs Kaizen:** É, um dia a gente vai chegar lá assim. É,
+
+**Juliano Fabretti Salvater:** Não tem necessidade. Vocês não precisam disso.
+
+**Comercial Chefs Kaizen:** p\*\*\*\*.
+
+**Juliano Fabretti Salvater:** É que a gente faz para testar, a gente trabalha com tecnologia, a gente faz umas coisas besta aqui,
+
+**Comercial Chefs Kaizen:** Ah, entendi.
+
+**Juliano Fabretti Salvater:** não precisa fazer.
+
+**Comercial Chefs Kaizen:** Ah, ele tá,
+
+**Juliano Fabretti Salvater:** Então,
+
+**Comercial Chefs Kaizen:** ele sangrou bonitinho aqui agora. Tá, tá top.
+
+**Juliano Fabretti Salvater:** é,
+
+### **00:32:09** {#00:32:09}
+
+**Comercial Chefs Kaizen:** Tá.
+
+**Juliano Fabretti Salvater:** aí agora vai pedir pro pessoal explica para ele assim que você tá montando o sistema junto com o desenvolvedor e que você gostaria
+
+**Comercial Chefs Kaizen:** Sim.
+
+**Juliano Fabretti Salvater:** que explicasse o que cada um é desses cane tiver dúvida para ele passar para você que no final você fecha tudo e vai mandar para mim um PDF.
+
+**Comercial Chefs Kaizen:** Tá,
+
+**Juliano Fabretti Salvater:** Aí vaiar.
+
+**Comercial Chefs Kaizen:** tá, tá, tá. É isso. E aí depois disso a gente afina esse dossiê para daí depois pensar no no
+
+**Juliano Fabretti Salvater:** Eu acho,
+
+**Comercial Chefs Kaizen:** resto.
+
+**Juliano Fabretti Salvater:** eu acho.
+
+**Comercial Chefs Kaizen:** Mas eu vou continuando alimentando aqui o que eu tenho agora, né?
+
+**Juliano Fabretti Salvater:** É para não perder,
+
+**Comercial Chefs Kaizen:** O no Sim,
+
+**Juliano Fabretti Salvater:** para não perder, né?
+
+**Comercial Chefs Kaizen:** tipo de custos, etc e tal.
+
+**Juliano Fabretti Salvater:** Isso. Vamos primeiro no dossiê porque eu acho que ele é o coração que aí dele parte coisas.
+
+**Comercial Chefs Kaizen:** Tá bom, tá bom, tá bom. Muito obrigada, Ju.
+
+**Juliano Fabretti Salvater:** Imagina qualquer coisa.
+
+**Comercial Chefs Kaizen:** Tá bom. Boa semana. É nós.
+
+**Juliano Fabretti Salvater:** C.
+
+**Comercial Chefs Kaizen:** Beijo.
+
+### **A transcrição foi encerrada após 00:33:01**
+
+*Esta transcrição editável foi gerada por computador e pode conter erros. As pessoas também podem alterar o texto depois que ele for criado.*

@@ -1,0 +1,1 @@
+ALTER TABLE "Anexo" ADD COLUMN "removendo" BOOLEAN NOT NULL DEFAULT false;
