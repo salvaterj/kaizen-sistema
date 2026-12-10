@@ -25,7 +25,7 @@ T3: Next.js App Router, TypeScript, tRPC, Prisma (PostgreSQL no Supabase, regiã
 - Fora de âmbito: RH interno (espera a contabilista) e sincronização com o CRM.
 
 ## Estrutura e comandos
-- App em `app/` (correr os comandos npm lá dentro). Base de dados no Supabase, deploy no Easypanel via `app/Dockerfile`. Não usar Docker localmente. Ver o `README.md`.
+- App em `app/` (correr os comandos npm lá dentro). Base de dados no Supabase, deploy no Easypanel via `Dockerfile` na raiz. Não usar Docker localmente. Ver o `README.md`.
 - Procedures tRPC: `membroProcedure` (qualquer membro ativo) e `direcaoProcedure` (só DIRECAO). Nunca usar `publicProcedure` para dados.
 - Mudanças ao schema: editar `app/prisma/schema.prisma` e correr `npm run db:migrate:dev -- --name <nome>`. As migrações vão para o git; a produção aplica-as no arranque.
 - Tokens: `app/src/styles/tokens.css` é o que a app usa. As classes Tailwind são `bg-surface`, `text-ink`, `text-muted`, `shadow-elev`, `font-serif`…

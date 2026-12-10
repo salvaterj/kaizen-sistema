@@ -19,7 +19,8 @@ Pasta de arranque para transformar o protótipo num sistema real (T3: Next.js, t
 ## Estrutura
 
 ```
-app/      Next.js (T3): src/, prisma/ (schema, migrações, seed), Dockerfile
+app/        Next.js (T3): src/, prisma/ (schema, migrações, seed)
+Dockerfile  imagem para o Easypanel (na raiz, copia só app/)
 docs/     especificação, regras, plano, schema de referência
 design/   tokens e ícone (a app usa uma cópia em app/src/styles/tokens.css)
 ```
@@ -57,7 +58,7 @@ Fase de teste de 30 dias, com a URL pública gerada pelo Easypanel e o Supabase 
 
 **2. Easypanel** → Create Service → App:
 - Source: GitHub, repositório privado `salvaterj/kaizen-sistema`, branch `main`.
-- Build: **Dockerfile**, caminho `app/Dockerfile`, contexto `app/`.
+- Build: **Dockerfile**, na raiz do repositório (`/Dockerfile`, caminho de build `/`, sem mexer em nada). O Dockerfile copia só a pasta `app/`.
 - Porta do domínio: **3000**. HTTPS automático no domínio gerado pelo Easypanel.
 - Environment: colar o conteúdo do `app/.env` local, ajustando `AUTH_URL` ao domínio gerado (tabela abaixo). O `.env` nunca vai para o git.
 

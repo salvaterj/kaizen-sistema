@@ -1,4 +1,4 @@
-# KAI ZEN — imagem para o Easypanel (build a partir do git, pasta app/).
+# KAI ZEN — imagem para o Easypanel (contexto = raiz do repositório; a app vive em app/).
 # No arranque: aplica as migrações pendentes no Supabase e inicia o Next.js.
 
 FROM node:24-bookworm-slim AS base
@@ -9,16 +9,16 @@ ENV NEXT_TELEMETRY_DISABLED=1 TZ=Europe/Lisbon
 
 # ---- dependências completas + build ----
 FROM base AS build
-COPY package.json package-lock.json ./
-COPY prisma ./prisma
+COPY app/package.json app/package-lock.json ./
+COPY app/prisma ./prisma
 RUN npm ci
-COPY . .
+COPY app/ .
 RUN SKIP_ENV_VALIDATION=1 npm run build
 
 # ---- só dependências de produção (inclui prisma CLI para as migrações) ----
 FROM base AS prod-deps
-COPY package.json package-lock.json ./
-COPY prisma ./prisma
+COPY app/package.json app/package-lock.json ./
+COPY app/prisma ./prisma
 RUN npm ci --omit=dev
 
 # ---- runtime ----
@@ -26,10 +26,10 @@ FROM base AS runner
 ENV NODE_ENV=production PORT=3000
 COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/.next ./.next
-COPY --chown=node:node package.json next.config.js ./
-COPY --chown=node:node prisma ./prisma
-COPY --chown=node:node public ./public
-COPY --chown=node:node src/env.js ./src/env.js
+COPY --chown=node:node app/package.json app/next.config.js ./
+COPY --chown=node:node app/prisma ./prisma
+COPY --chown=node:node app/public ./public
+COPY --chown=node:node app/src/env.js ./src/env.js
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \

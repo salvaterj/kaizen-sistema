@@ -1,0 +1,9 @@
+# Só a pasta app/ entra no build (sem docs, protótipo nem referências do cliente).
+*
+!app
+app/node_modules
+app/.next
+app/.env
+app/.env.*
+!app/.env.example
+app/coverage
