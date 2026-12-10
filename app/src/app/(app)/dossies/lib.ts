@@ -28,3 +28,10 @@ export const portoes = [
 export function data(d: Date | null) { return d ? d.toISOString().slice(0, 10) : ""; }
 export function dataPt(d: Date | null) { return d ? new Intl.DateTimeFormat("pt-PT", { timeZone: "UTC" }).format(d) : "—"; }
 export function fase(f: string) { return f === "PRE_DOSSIE" ? "Pré-dossiê" : f === "CANCELADO" ? "Cancelado" : "Confirmado"; }
+/** Listas configuráveis das Definições (ocasião, horário, língua, meio de contacto), por ordem. */
+export async function listasDossie() {
+  const linhas = await db.listaOpcao.findMany({ where: { lista: { in: ["tipoServico", "horario", "lingua", "meioContato"] } }, orderBy: { ordem: "asc" }, select: { lista: true, valor: true } });
+  const por = (l: string) => linhas.filter((x) => x.lista === l).map((x) => x.valor);
+  return { ocasiao: por("tipoServico"), horario: por("horario"), lingua: por("lingua"), meioContato: por("meioContato") };
+}
+export type ListasDossie = Awaited<ReturnType<typeof listasDossie>>;

@@ -4,16 +4,17 @@ import { db } from "~/server/db";
 import { marcarPortao } from "../actions";
 import { Secoes } from "../secoes";
 import { Formulario } from "../formulario";
-import { acessoEvento, dataPt, fase, membroAtual, portoes, selecao } from "../lib";
+import { acessoEvento, dataPt, fase, listasDossie, membroAtual, portoes, selecao } from "../lib";
 export default async function Dossie({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ erro?: string; guardado?: string; comentarios?: string }> }) {
  const membro = await membroAtual(); const { id } = await params; const query = await searchParams;
  const evento = await db.evento.findFirst({ where: { id, ...acessoEvento(membro) }, select: selecao }); if (!evento) notFound();
  const direcao = membro.papel !== "LEITURA"; const edita = membro.papel !== "LEITURA";
- const [clientes, membros, registos, financeiro] = await Promise.all([
+ const [clientes, membros, registos, financeiro, listas] = await Promise.all([
   edita ? db.cliente.findMany({ where: { OR: [{ apagadoEm: null }, { id: evento.clienteId }] }, select: { id: true, nome: true }, orderBy: { nome: "asc" } }) : [],
   edita ? db.membro.findMany({ where: { OR: [{ ativo: true }, { id: { in: [evento.chefId, evento.prospectouId].filter((x): x is string => !!x) } }] }, select: { id: true, nome: true }, orderBy: { nome: "asc" } }) : [],
   db.portaoRegisto.findMany({ where: { eventoId: id, ...(direcao ? {} : { portao: { not: "SINAL_RECEBIDO" } }) }, select: { portao: true, marcado: true, em: true, membro: { select: { nome: true } } }, orderBy: { em: "desc" } }),
   direcao ? db.evento.findUnique({ where: { id }, select: { sinalRecebido: true } }) : null,
+  edita ? listasDossie() : Promise.resolve(null),
  ]);
  const gates: { codigo: "MENU_APROVADO" | "GRUPO_FEITO" | "HORARIO_AVISADO" | "BRIEFING_DADO" | "SINAL_RECEBIDO"; label: string; valor: boolean }[] = portoes.map(([codigo, campo, label]) => ({ codigo, label, valor: evento[campo] }));
  if (financeiro) gates.unshift({ codigo: "SINAL_RECEBIDO", label: "Sinal recebido", valor: financeiro.sinalRecebido });
@@ -25,5 +26,5 @@ export default async function Dossie({ params, searchParams }: { params: Promise
  <Link className="mt-6 mr-2 inline-block rounded-md border border-line px-4 py-2" href={`/tarefas?evento=${encodeURIComponent(id)}${edita ? "&tab=equipa" : ""}`}>Tarefas deste evento</Link>
  <Link className="mt-6 inline-block rounded-md border border-line px-4 py-2" href={`/anexos?evento=${encodeURIComponent(id)}`}>Anexos do evento</Link>
  <Secoes id={id} edita={edita} comentariosAbertos={query.comentarios === "1"} membros={membros}/>
- {edita && <details className="mt-6 rounded-xl bg-surface p-6 shadow-elev"><summary className="cursor-pointer text-xl">Editar dados do dossiê</summary><div className="mt-6"><Formulario evento={evento} clientes={clientes} membros={membros}/></div></details>}</main>;
+ {edita && <details className="mt-6 rounded-xl bg-surface p-6 shadow-elev"><summary className="cursor-pointer text-xl">Editar dados do dossiê</summary><div className="mt-6">{listas && <Formulario evento={evento} clientes={clientes} membros={membros} listas={listas}/>}</div></details>}</main>;
 }

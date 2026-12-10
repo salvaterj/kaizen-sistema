@@ -27,8 +27,7 @@ export default async function AppLayout({
         <Navegacao direcao={session.user.papel === "DIRECAO"} leitura={session.user.papel === "LEITURA"} />
         <div className="shell-pe">
           <div className="shell-person"><span className="shell-avatar" aria-hidden>{(session.user.nome ?? "?").slice(0, 1).toUpperCase()}</span><span><strong>{session.user.nome}</strong><small>KAI ZEN Experience</small></span></div>
-          <Tema className="shell-pill" />
-          <form action={sair}><button type="submit" className="shell-pill">Sair</button></form>
+          <div className="shell-acoes"><Tema className="shell-pill" /><form action={sair}><button type="submit" className="shell-pill">Sair</button></form></div>
         </div>
       </aside>
       <div className="shell-workspace">
