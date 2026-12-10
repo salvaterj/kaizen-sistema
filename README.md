@@ -35,7 +35,7 @@ cd app
 cp .env.example .env          # ligações do Supabase + AUTH_SECRET (npx auth secret)
 npm install
 npm run db:migrate:dev        # cria/aplica as migrações no Supabase de dev
-npm run db:demo               # equipa, listas, parâmetros e dados de exemplo
+npm run db:demo               # listas, parâmetros, Kimi como administradora e (opcional) dados de exemplo
 npm run dev                   # http://localhost:3000
 ```
 
@@ -49,28 +49,38 @@ O comando gera um link de uso único, válido por 24 horas, para a administrador
 
 Outros: `npm run db:reset` (apaga tudo e volta ao seed de exemplo), `npm run db:studio`, `npm test`, `npm run typecheck`.
 
-## Produção
+## Produção (Easypanel + Supabase)
 
-**Supabase** (projeto separado do de desenvolvimento, região Frankfurt `eu-central-1`, RGPD):
-- As tabelas ficam no schema `kaizen` (`?schema=kaizen` nas ligações), fora do `public` que a Data API do Supabase expõe. Desligar também a Data API em Settings → API, porque a app não a usa.
-- Backups: os do plano do Supabase (diários no Pro).
+Fase de teste de 30 dias, com a URL pública gerada pelo Easypanel e o Supabase do projeto. No fim, migra-se para o Easypanel e o Supabase do cliente: é só repetir estes passos com novas variáveis.
 
-**Easypanel:** App → Source: GitHub, Build: Dockerfile, Build path `app/`, Port 3000. Domínio e HTTPS são configurados no Easypanel.
+**1. Supabase** (região UE). As tabelas ficam no schema `kaizen` (`?schema=kaizen` nas ligações), fora do `public` que a Data API expõe; desligar a Data API em Settings → API, porque a app não a usa. Criar o bucket privado `anexos` e uma chave S3 em Storage → S3 Connection.
 
-Variáveis de ambiente do serviço:
+**2. Easypanel** → Create Service → App:
+- Source: GitHub, repositório privado `salvaterj/kaizen-sistema`, branch `main`.
+- Build: **Dockerfile**, caminho `app/Dockerfile`, contexto `app/`.
+- Porta do domínio: **3000**. HTTPS automático no domínio gerado pelo Easypanel.
+- Environment: colar o conteúdo do `app/.env` local, ajustando `AUTH_URL` ao domínio gerado (tabela abaixo). O `.env` nunca vai para o git.
 
 | Variável | Valor |
 | --- | --- |
 | `DATABASE_URL` | Supabase, transaction pooler (6543), `?pgbouncer=true&schema=kaizen` |
 | `DIRECT_URL` | Supabase, session pooler (5432), `?schema=kaizen` |
-| `AUTH_SECRET` | `npx auth secret` |
-| `AUTH_URL` | `https://<domínio>` |
-| `SEED_EMAILS` | emails reais da equipa (só para o primeiro seed) |
+| `AUTH_SECRET` | `npx auth secret` (mínimo 32 caracteres) |
+| `AUTH_URL` | `https://<domínio gerado pelo Easypanel>` |
+| `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | Supabase Storage (bucket `anexos`) |
+| `PRIMEIRO_ADMIN_EMAIL` | opcional; por omissão `contact@chefskaizen.com` (a Kimi) |
 
-- Cada arranque corre `prisma migrate deploy` antes de iniciar a app (`npm run start:prod`), por isso um deploy novo aplica as migrações sozinho.
-- Primeiro seed: na consola do serviço no Easypanel, `npx prisma db seed`.
-- Primeiro acesso: após configurar `AUTH_URL`, execute `PRIMEIRO_ADMIN_EMAIL=contact@chefskaizen.com npm run primeiro-acesso` na consola e envie o link à Kimi.
-- Saúde: `https://<domínio>/api/saude` (também usado pelo HEALTHCHECK da imagem).
+**3. Arranque.** Cada arranque corre `prisma migrate deploy` (aplica migrações pendentes) e `prisma db seed` (idempotente: listas, parâmetros, modelos de mensagem e a Kimi como administradora) antes de iniciar a app. Não há passos manuais de base de dados.
+
+**4. Primeiro acesso da Kimi.** Na consola do serviço no Easypanel:
+
+```bash
+PRIMEIRO_ADMIN_EMAIL=contact@chefskaizen.com npm run primeiro-acesso
+```
+
+Devolve um link de uso único, válido 24 horas, para ela definir a senha. Depois entra em **Equipa e acessos**, cadastra cada pessoa e atribui o perfil (Direção, Equipa ou Leitura); o link de senha de cada um gera-se aí e envia-se por WhatsApp.
+
+**5. Verificar.** `https://<domínio>/api/saude` deve devolver `{"ok":true}` (é também o HEALTHCHECK da imagem).
 
 ## Decisões técnicas
 

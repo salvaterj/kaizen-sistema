@@ -1,15 +1,13 @@
 /**
- * Seed da KAI ZEN — `npx prisma db seed`
+ * Seed da KAI ZEN — `npx prisma db seed` (corre também em cada arranque em produção)
  *
- * Base (sempre, idempotente — seguro em produção):
- *   listas, parâmetros, modelos de mensagem e a equipa.
- * Demonstração (só se SEED_DEMO=1, e só numa base sem dossiês):
- *   Família Andrade, Paty, estadia em Comporta… (seed() e seedV3() do protótipo).
+ * Base (idempotente, segura em produção):
+ *   listas, parâmetros, modelos de mensagem e a administradora inicial (Kimi, DIRECAO).
+ *   O resto da equipa NÃO é criado aqui: a Kimi cadastra cada pessoa em "Equipa e acessos".
+ * Demonstração (só se SEED_DEMO=1, e só numa base sem dossiês; apenas desenvolvimento):
+ *   equipa de exemplo (@kaizen.test) e dados do protótipo (Andrade, Paty, Comporta…).
  *
- * Emails da equipa: SEED_EMAILS="bruno:bruno@dominio.pt,kimi:kimi@dominio.pt,…"
- * Quem não estiver em SEED_EMAILS fica com <nome>@kaizen.test (não recebe email;
- * corrigir depois em Definições).
- * SEED_ADMIN_EMAIL: cria também um acesso DIRECAO para o desenvolvimento (Octanis).
+ * PRIMEIRO_ADMIN_EMAIL: email da administradora inicial (por omissão contact@chefskaizen.com).
  */
 import { PrismaClient, type Papel } from "@prisma/client";
 
@@ -64,58 +62,46 @@ const EQUIPA: { chave: string; nome: string; funcao: string; papel: Papel }[] = 
   { chave: "matheus", nome: "Matheus", funcao: "Sala", papel: "EQUIPA" },
 ];
 
-function emailsDoAmbiente() {
-  const map = new Map<string, string>();
-  for (const par of (process.env.SEED_EMAILS ?? "").split(",")) {
-    const [chave, email] = par.split(":").map((s) => s.trim());
-    if (chave && email) map.set(chave.toLowerCase(), email.toLowerCase());
-  }
-  return map;
-}
-
 async function seedBase() {
-  for (const [lista, valores] of Object.entries(LISTAS)) {
-    for (const [ordem, valor] of valores.entries()) {
-      await db.listaOpcao.upsert({
-        where: { lista_valor: { lista, valor } },
-        update: {},
-        create: { lista, valor, ordem },
-      });
-    }
+  // Listas, parâmetros e modelos só se criam uma vez; depois são da direção (Definições).
+  if ((await db.listaOpcao.count()) === 0) {
+    await db.listaOpcao.createMany({
+      data: Object.entries(LISTAS).flatMap(([lista, valores]) =>
+        valores.map((valor, ordem) => ({ lista, valor, ordem })),
+      ),
+      skipDuplicates: true,
+    });
   }
-
-  for (const [chave, valor] of Object.entries(PARAMETROS)) {
-    await db.parametro.upsert({ where: { chave }, update: {}, create: { chave, valor } });
-  }
-
+  await db.parametro.createMany({
+    data: Object.entries(PARAMETROS).map(([chave, valor]) => ({ chave, valor })),
+    skipDuplicates: true,
+  });
   if ((await db.modeloMensagem.count()) === 0) {
     await db.modeloMensagem.createMany({
       data: MODELOS.map(([titulo, texto], ordem) => ({ titulo, texto, ordem })),
     });
   }
 
-  const emails = emailsDoAmbiente();
+  const admin = (process.env.PRIMEIRO_ADMIN_EMAIL ?? "contact@chefskaizen.com").trim().toLowerCase();
+  await db.membro.upsert({
+    where: { email: admin },
+    update: {},
+    create: { nome: "Kimi", email: admin, funcao: "Operação & RH", papel: "DIRECAO" },
+  });
+}
+
+/** Equipa de exemplo, só para desenvolvimento (SEED_DEMO=1). */
+async function equipaDemo() {
   const ids: Record<string, string> = {};
   for (const m of EQUIPA) {
-    const existente = await db.membro.findFirst({ where: { nome: m.nome } });
-    const email = emails.get(m.chave) ?? `${m.chave}@kaizen.test`;
+    const email = m.chave === "kimi"
+      ? (process.env.PRIMEIRO_ADMIN_EMAIL ?? "contact@chefskaizen.com").trim().toLowerCase()
+      : `${m.chave}@kaizen.test`;
+    const existente = await db.membro.findFirst({ where: { OR: [{ email }, { nome: m.nome }] } });
     const membro = existente
-      ? emails.has(m.chave)
-        ? await db.membro.update({ where: { id: existente.id }, data: { email } })
-        : existente
-      : await db.membro.create({ data: { nome: m.nome, email, funcao: m.funcao, papel: m.papel } });
+      ?? (await db.membro.create({ data: { nome: m.nome, email, funcao: m.funcao, papel: m.papel } }));
     ids[m.chave] = membro.id;
   }
-
-  const admin = process.env.SEED_ADMIN_EMAIL?.trim().toLowerCase();
-  if (admin) {
-    await db.membro.upsert({
-      where: { email: admin },
-      update: { papel: "DIRECAO", ativo: true },
-      create: { nome: "Octanis (suporte)", email: admin, funcao: "Desenvolvimento", papel: "DIRECAO" },
-    });
-  }
-
   return ids;
 }
 
@@ -413,9 +399,9 @@ async function seedDemo(m: Record<string, string>) {
 }
 
 async function main() {
-  const ids = await seedBase();
-  console.log("· base: listas, parâmetros, modelos e equipa");
-  if (process.env.SEED_DEMO === "1") await seedDemo(ids);
+  await seedBase();
+  console.log("· base: listas, parâmetros, modelos e administradora");
+  if (process.env.SEED_DEMO === "1") await seedDemo(await equipaDemo());
 }
 
 main()
