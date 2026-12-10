@@ -2,7 +2,18 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { auth } from "~/server/auth";
+import { contarCarteira } from "~/server/calc/cliente";
+import { estadoDossie, portoesFeitos } from "~/server/calc/evento";
+import { fracaoMeta, margemRealizada, resumoRealizado, satisfacaoMedia } from "~/server/calc/meta";
+import { parametroNumerico } from "~/server/calc/numero";
+import { ETAPAS_ABERTAS, probabilidadesEtapa, resumoPipeline } from "~/server/calc/pipeline";
 import { db } from "~/server/db";
+import { ROTINA, periodo } from "./rotina/dados";
+import { CartaoIndicadores } from "./hoje/cartao-indicadores";
+import { CartaoMeta, type DadosMeta } from "./hoje/cartao-meta";
+import { CartaoProximos } from "./hoje/cartao-proximos";
+import { CartaoRotina } from "./hoje/cartao-rotina";
+import { dataDiaMes, eur, linhaSecundaria, nota, pct } from "./hoje/formato";
 
 export const metadata = { title: "Hoje" };
 export const dynamic = "force-dynamic";
@@ -37,7 +48,11 @@ export default async function Hoje() {
   const hoje = diaLisboa();
   const fim3 = somarDias(hoje, 3);
   const fim7 = somarDias(hoje, 7);
-  const [tarefas, mencoes, eventos, oportunidades, clientes, datas, ocorrencias, parceiros, convidados, parametros] = await Promise.all([
+  const direcao = sessao.user.papel === "DIRECAO";
+  const ano = hoje.getUTCFullYear(), mes = hoje.getUTCMonth();
+  const inicioMes = new Date(Date.UTC(ano, mes, 1)), inicioAno = new Date(Date.UTC(ano, 0, 1));
+  const idsRotinaDiaria = ROTINA.filter((r) => r[1] === "Diário").map((r) => r[0] as string);
+  const [tarefas, mencoes, eventos, todasOportunidades, clientes, datas, ocorrencias, parceiros, convidados, parametros, tarefasAbertas, meta, rotinaFeitas, custosAno] = await Promise.all([
     db.tarefa.findMany({
       where: { responsavelId: sessao.user.membroId, feito: false, vencimento: { lte: fim3 } },
       select: { id: true, titulo: true, vencimento: true },
@@ -49,11 +64,10 @@ export default async function Hoje() {
     }),
     db.evento.findMany({
       where: { fase: "CONFIRMADO" },
-      select: { id: true, numero: true, dataInicio: true, dataFim: true, ocasiao: true, pagoFinal: true, posServicoFeito: true, sinalRecebido: true, menuAprovado: true, grupoFeito: true, horarioAvisado: true, briefingDado: true, cliente: { select: { nome: true } } },
+      select: { id: true, numero: true, fase: true, clienteId: true, dataInicio: true, dataFim: true, ocasiao: true, horario: true, hora: true, pessoas: true, valorVendido: true, comFatura: true, taxaIva: true, satisfacao: true, pagoFinal: true, posServicoFeito: true, sinalRecebido: true, menuAprovado: true, grupoFeito: true, horarioAvisado: true, briefingDado: true, cliente: { select: { nome: true } } },
     }),
     db.oportunidade.findMany({
-      where: { etapa: { in: ["LEAD", "PROPOSTA_ENVIADA", "NEGOCIACAO"] }, followUp: { lte: hoje } },
-      select: { nomeLead: true, cliente: { select: { nome: true } }, followUp: true },
+      select: { etapa: true, valor: true, nomeLead: true, cliente: { select: { nome: true } }, followUp: true },
     }),
     db.cliente.findMany({
       where: { apagadoEm: null },
@@ -69,8 +83,16 @@ export default async function Hoje() {
       where: { confirmado: "Sim", followUpFeito: false, evento: { data: { lt: hoje } } },
       select: { nome: true, cliente: { select: { nome: true } }, parceiro: { select: { nome: true } }, evento: { select: { nome: true } } },
     }),
-    db.parametro.findMany({ where: { chave: { in: ["alertaDias", "cadenciaParceiroDias"] } }, select: { chave: true, valor: true } }),
+    db.parametro.findMany({ where: { chave: { in: ["alertaDias", "cadenciaParceiroDias", "ativoDias", "riscoDias", ...ETAPAS_ABERTAS.map((e) => `prob_${e}`), "prob_GANHO", "prob_PERDIDO"] } }, select: { chave: true, valor: true } }),
+    db.tarefa.count({ where: { responsavelId: sessao.user.membroId, feito: false } }),
+    db.meta.findUnique({ where: { ano_mes: { ano, mes: mes + 1 } }, select: { faturacao: true, nServicos: true } }),
+    db.rotinaCheck.count({ where: { membroId: sessao.user.membroId, tarefaId: { in: idsRotinaDiaria }, periodo: periodo("Diário") ?? "" } }),
+    // Custos: só para a DIREÇÃO. Para os restantes papéis a consulta nem sequer é feita.
+    direcao
+      ? db.custo.groupBy({ by: ["eventoId"], where: { eventoId: { not: null }, evento: { fase: "CONFIRMADO", dataInicio: { gte: inicioAno, lte: hoje } } }, _sum: { valor: true } })
+      : Promise.resolve(null),
   ]);
+  const oportunidades = todasOportunidades.filter((o) => ETAPAS_ABERTAS.includes(o.etapa) && o.followUp && o.followUp <= hoje);
 
   const parametro = (chave: string, padrao: number) => {
     const valor = Number(parametros.find((p) => p.chave === chave)?.valor);
@@ -114,11 +136,33 @@ export default async function Hoje() {
   ];
   const proximos = eventos.filter((e) => (e.dataFim ?? e.dataInicio) >= hoje).sort((a, b) => a.dataInicio.getTime() - b.dataInicio.getTime()).slice(0, 5);
 
+  // Coluna direita: tudo calculado por funções puras (src/server/calc).
+  const carteira = contarCarteira(clientes.map((c) => c.id), eventos, hoje, { ativoDias: parametroNumerico(parametros, "ativoDias", 180, { min: 1, max: 3650 }), riscoDias: parametroNumerico(parametros, "riscoDias", 365, { min: 1, max: 3650 }) });
+  const comercial = resumoPipeline(todasOportunidades, probabilidadesEtapa(parametros));
+  const realMes = resumoRealizado(eventos, inicioMes, hoje);
+  const fracao = fracaoMeta(realMes.faturacao, meta?.faturacao);
+  const nomeMes = new Intl.DateTimeFormat("pt-PT", { month: "long", timeZone: "UTC" }).format(hoje);
+  // A EQUIPA só recebe a percentagem; valores em euros e serviços só entram no objeto da DIREÇÃO.
+  const dadosMeta: DadosMeta = direcao
+    ? { modo: "direcao", mes: nomeMes, fracao, faturacao: realMes.faturacao, metaFaturacao: meta?.faturacao && Number(meta.faturacao) > 0 ? Number(meta.faturacao) : null, servicos: realMes.servicos, metaServicos: meta?.nServicos && meta.nServicos > 0 ? meta.nServicos : null }
+    : { modo: "equipa", mes: nomeMes, fracao };
+  // Resultados (euros, margem): só existem para a DIREÇÃO, `custosAno` é null para os restantes.
+  const resultados = direcao && custosAno ? (() => {
+    const realAno = resumoRealizado(eventos, inicioAno, hoje);
+    const margem = margemRealizada(eventos, new Map(custosAno.map((c) => [c.eventoId!, c._sum.valor])), inicioAno, hoje);
+    const satisfacao = satisfacaoMedia(eventos, hoje);
+    return { faturacaoMes: realMes.faturacao, faturacaoAno: realAno.faturacao, margem, satisfacao };
+  })() : null;
+
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 sm:px-8">
       <h1 className="text-3xl">O meu trabalho</h1>
       <p className="mt-2 text-sm text-muted">{linhas.filter((linha) => !linha.discreta).reduce((total, linha) => total + linha.itens.length, 0)} assuntos a acompanhar · {sessao.user.nome} · {new Intl.DateTimeFormat("pt-PT", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Lisbon" }).format(new Date())}</p>
-      <div className="mt-6 grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
+      <nav aria-label="Vista" className="mt-4 flex gap-2">
+        <span aria-current="page" className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 text-sm font-medium text-on-primary">Hoje</span>
+        <Link href="/tarefas" className="inline-flex min-h-11 items-center rounded-md bg-surface px-4 text-sm font-medium text-muted shadow-elev active:scale-[.97]">As minhas tarefas ({tarefasAbertas})</Link>
+      </nav>
+      <div className="mt-4 grid items-start gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(260px,1fr)]">
         <section className="rounded-lg bg-surface p-5 shadow-elev">
           <h2 className="mb-3 text-xl">O que precisa de atenção</h2>
           <div className="divide-y divide-line">
@@ -140,11 +184,25 @@ export default async function Hoje() {
             ))}
           </div>
         </section>
-        <section className="rounded-lg bg-surface p-5 shadow-elev">
-          <h2 className="text-xl">Próximos eventos</h2>
-          {proximos.length ? <ul className="mt-3 divide-y divide-line">{proximos.map((e) => <li key={e.id} className="py-3 text-sm"><Link className="font-medium hover:underline" href={`/dossies/${e.id}`}>{e.cliente.nome}</Link><span className="block text-muted">{dataCurta(e.dataInicio)}{e.ocasiao ? ` · ${e.ocasiao}` : ""}</span></li>)}</ul> : <p className="mt-3 text-sm text-muted">Sem eventos próximos.</p>}
-          <Link className="mt-3 inline-block text-sm underline" href="/tarefas">Abrir as minhas tarefas</Link>
-        </section>
+        <div className="grid gap-4">
+          <CartaoProximos eventos={proximos.map((e) => ({ id: e.id, data: dataDiaMes(e.dataInicio), titulo: [e.cliente.nome, e.ocasiao].filter(Boolean).join(" · "), secundaria: linhaSecundaria(e.horario, e.hora, e.pessoas), estado: estadoDossie(e, hoje), portoes: portoesFeitos(e) }))} />
+          <CartaoRotina feitas={rotinaFeitas} total={idsRotinaDiaria.length} />
+          <CartaoMeta {...dadosMeta} />
+          <CartaoIndicadores titulo="Carteira" subtitulo={`${carteira.total} clientes`} itens={[{ valor: String(carteira.novos), rotulo: "Novos" }, { valor: String(carteira.ativos), rotulo: "Ativos" }, { valor: String(carteira.emRisco), rotulo: "Em risco", tom: carteira.emRisco ? "amber" : undefined }, { valor: String(carteira.inativos), rotulo: "Inativos" }]} />
+          <CartaoIndicadores titulo="Comercial" itens={[{ valor: eur(comercial.valorAberto), rotulo: `Pipeline em aberto (${comercial.abertas})` }, { valor: eur(comercial.ponderado), rotulo: "Pipeline ponderado" }, { valor: comercial.conversao === null ? "—" : pct(comercial.conversao), rotulo: "Taxa de conversão" }]} />
+          {resultados && (
+            <CartaoIndicadores
+              titulo="Resultados · só direção"
+              itens={[
+                { valor: eur(resultados.faturacaoMes), rotulo: "Faturação do mês" },
+                { valor: eur(resultados.faturacaoAno), rotulo: `Faturação ${ano}` },
+                { valor: resultados.margem.servicos ? eur(resultados.margem.margem) : "—", rotulo: `Margem ${ano} (sem IVA)${resultados.margem.percentagem === null ? "" : ` · ${pct(resultados.margem.percentagem)}`}` },
+                { valor: resultados.satisfacao === null ? "—" : nota(resultados.satisfacao), rotulo: "Satisfação média" },
+              ]}
+              aviso={resultados.margem.semCustos ? `${resultados.margem.semCustos} ${resultados.margem.semCustos === 1 ? "serviço sem custos lançados" : "serviços sem custos lançados"}: a margem pode estar sobrestimada.` : undefined}
+            />
+          )}
+        </div>
       </div>
     </main>
   );

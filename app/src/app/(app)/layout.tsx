@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { auth, signOut } from "~/server/auth";
+import { Barra } from "./shell/barra";
 import { Navegacao } from "./shell/navegacao";
 import { Tema } from "./shell/tema";
 import "./shell/shell.css";
@@ -24,8 +25,8 @@ export default async function AppLayout({
       <div className="shell-workspace">
         <header className="shell-topbar">
           <img className="shell-mobile-brand" src="/marca/simbolo.svg" alt="" width="38" height="38" />
-          <span>KAI ZEN Experience</span>
-          <div className="ml-auto flex items-center gap-1"><Tema /><form action={async () => { "use server"; await signOut({ redirectTo: "/entrar" }); }}>
+          <Barra podeCriar={session.user.papel !== "LEITURA"} />
+          <div className="flex items-center gap-1"><Tema /><form action={async () => { "use server"; await signOut({ redirectTo: "/entrar" }); }}>
             <button type="submit" className="rounded-md px-3 py-2 text-sm text-muted hover:bg-sunk">Sair</button>
           </form></div>
         </header>
