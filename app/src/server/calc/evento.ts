@@ -46,3 +46,28 @@ export function margemEvento(e: EventoValor, custos: Valor): { semIva: number; c
   const total = num(custos);
   return { semIva, custos: total, margem: semIva - total };
 }
+
+type Pagamento = {
+  valorVendido: Valor;
+  travelFee: Valor;
+  valorSinal: Valor;
+  sinalRecebido: boolean;
+  pagoFinal: boolean;
+};
+
+export function saldoEvento(e: Pagamento): number {
+  if (e.pagoFinal) return 0;
+  const sinal = e.sinalRecebido ? num(e.valorSinal) : 0;
+  return Math.max(0, num(e.valorVendido) + num(e.travelFee) - sinal);
+}
+
+export function resultadosEvento(e: EventoValor, lancamentos: readonly { valor: Valor; pago: boolean }[]) {
+  const custos = lancamentos.reduce((total, c) => total + num(c.valor), 0);
+  const emAberto = lancamentos.reduce((total, c) => total + (c.pago ? 0 : num(c.valor)), 0);
+  const resultado = margemEvento(e, custos);
+  return {
+    ...resultado,
+    emAberto,
+    margemPercentual: resultado.semIva ? resultado.margem / resultado.semIva : null,
+  };
+}

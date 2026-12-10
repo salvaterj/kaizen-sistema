@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { estadoDossie, margemEvento, portoesFeitos, valorSemIva } from "./evento";
+import { estadoDossie, margemEvento, portoesFeitos, resultadosEvento, saldoEvento, valorSemIva } from "./evento";
 
 const d = (s: string) => new Date(`${s}T00:00:00Z`);
 const hoje = d("2026-12-09");
@@ -24,6 +24,27 @@ describe("estadoDossie", () => {
     expect(estadoDossie({ ...base, dataInicio: hoje }, hoje)).toBe("Vendido");
     expect(estadoDossie({ ...base, dataInicio: d("2026-12-05"), dataFim: d("2026-12-12") }, hoje)).toBe("Vendido");
     expect(estadoDossie({ ...base, dataInicio: d("2026-12-05"), dataFim: d("2026-12-08") }, hoje)).toBe("Pagamento pendente");
+  });
+});
+
+describe("saldo e resultados do evento", () => {
+  const pagamento = { valorVendido: "1230", travelFee: "100", valorSinal: "300", sinalRecebido: false, pagoFinal: false };
+
+  it("só deduz o sinal recebido e inclui a deslocação", () => {
+    expect(saldoEvento(pagamento)).toBe(1330);
+    expect(saldoEvento({ ...pagamento, sinalRecebido: true })).toBe(1030);
+    expect(saldoEvento({ ...pagamento, pagoFinal: true })).toBe(0);
+    expect(saldoEvento({ ...pagamento, valorSinal: "1500", sinalRecebido: true })).toBe(0);
+  });
+
+  it("soma custos em aberto e calcula a percentagem sobre o valor sem IVA", () => {
+    const valor = { valorVendido: 1230, comFatura: true, taxaIva: 23 };
+    const resultado = resultadosEvento(valor, [{ valor: "250", pago: true }, { valor: "150", pago: false }]);
+    expect(resultado.custos).toBe(400);
+    expect(resultado.emAberto).toBe(150);
+    expect(resultado.margemPercentual).toBeCloseTo(0.6);
+    expect(resultadosEvento(valor, []).margemPercentual).toBe(1);
+    expect(resultadosEvento({ ...valor, valorVendido: null }, []).margemPercentual).toBeNull();
   });
 });
 
