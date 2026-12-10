@@ -1,38 +1,71 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
+
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
-import { guardarDefinicoes } from "./actions";
-import { membroEmCache } from "~/server/membro-cache";
+import { guardarListas, guardarParametros } from "./actions";
+import { listas, prazos, probabilidades } from "./configuracao";
+import { Formulario } from "./formulario";
 
-const parametros = [
-  ["ativoDias", "Cliente ativo até (dias)", "180"], ["riscoDias", "Cliente em risco até (dias)", "365"],
-  ["alertaDias", "Antecedência para datas especiais (dias)", "42"], ["cadenciaParceiroDias", "Cadência de contacto de parceiros (dias)", "30"],
-  ["prob_LEAD", "Probabilidade de lead (%)", "10"], ["prob_PROPOSTA_ENVIADA", "Probabilidade de proposta (%)", "30"],
-  ["prob_NEGOCIACAO", "Probabilidade em negociação (%)", "60"], ["prob_GANHO", "Probabilidade de ganho (%)", "100"], ["prob_PERDIDO", "Probabilidade de perda (%)", "0"],
-] as const;
-const listas = [
-  ["nivel", "Nível de cliente"], ["origem", "Origem"], ["tipoServico", "Tipo de serviço"], ["deQuem", "Datas especiais"],
-  ["tipoParceiro", "Tipo de parceiro"], ["tipoOc", "Tipo de ocorrência"], ["gravidade", "Gravidade"], ["tipoConvidado", "Tipo de convidado"],
-  ["meioContato", "Meio de contacto"], ["horario", "Horário"], ["lingua", "Língua"], ["catCusto", "Categorias de custo"], ["catFornecedor", "Categorias de fornecedor"],
-] as const;
+export const metadata = { title: "Definições" };
 
-export default async function Definicoes({ searchParams }: { searchParams: Promise<{ erro?: string; guardado?: string }> }) {
+export default async function Definicoes() {
   const session = await auth();
   if (!session?.user.membroId) redirect("/entrar");
-  const membro = await membroEmCache(session.user.membroId);
-  if (!membro?.ativo) redirect("/entrar");
-  if (membro.papel !== "DIRECAO") redirect("/");
-  const [config, opcoes, params] = await Promise.all([db.parametro.findMany(), db.listaOpcao.findMany({ orderBy: { ordem: "asc" } }), searchParams]);
-  const input = "mt-1 w-full rounded-md border border-line bg-surface p-2";
-  return <main className="mx-auto max-w-5xl px-4 py-10">
-    <h1 className="text-3xl">Definições</h1>
-    <p className="mt-2 text-muted">Ajuste os prazos, as probabilidades e as opções disponíveis para a equipa.</p>
-    {params.erro && <p role="alert" className="mt-4 rounded-md bg-red-bg p-3 text-red">Confira os números e remova as opções repetidas. O prazo de cliente ativo deve ser menor ou igual ao de risco.</p>}
-    {params.guardado && <p role="status" className="mt-4 rounded-md bg-sunk p-3">Definições guardadas.</p>}
-    <form action={guardarDefinicoes}>
-      <section className="mt-6 rounded-lg bg-surface p-5 shadow-elev"><h2 className="text-xl">Prazos e probabilidades</h2><div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{parametros.map(([chave, nome, padrao]) => <label key={chave}>{nome}<input className={input} type="number" name={chave} required min={chave.startsWith("prob_") ? 0 : 1} max={chave.startsWith("prob_") ? 100 : 3650} defaultValue={config.find((p) => p.chave === chave)?.valor ?? padrao} /></label>)}</div></section>
-      <section className="mt-5 rounded-lg bg-surface p-5 shadow-elev"><h2 className="text-xl">Listas de escolha</h2><p className="mt-2 text-sm text-muted">Uma opção por linha. Os dados já registados mantêm os valores anteriores.</p><div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">{listas.map(([chave, nome]) => <label key={chave}>{nome}<textarea className={input} rows={5} name={chave} defaultValue={opcoes.filter((o) => o.lista === chave).map((o) => o.valor).join("\n")} /></label>)}</div></section>
-      <button className="mt-5 rounded-md bg-primary px-5 py-3 text-on-primary">Guardar definições</button>
-    </form>
-  </main>;
+  if (session.user.papel !== "DIRECAO") redirect("/");
+
+  const [parametros, opcoes] = await Promise.all([
+    db.parametro.findMany(),
+    db.listaOpcao.findMany({ orderBy: [{ ordem: "asc" }, { valor: "asc" }] }),
+  ]);
+  const atuais = new Map(parametros.map(({ chave, valor }) => [chave, valor]));
+
+  return (
+    <main>
+      <h1>Definições</h1>
+      <nav className="work-tabs" aria-label="Administração">
+        <Link href="/definicoes" aria-current="page">Definições</Link>
+        <Link href="/equipa">Equipa e acessos</Link>
+      </nav>
+      <div className="grid items-start gap-4">
+        <Formulario acao={guardarParametros} botao="Guardar parâmetros">
+          <h2 className="campo cheio !text-ink">Parâmetros</h2>
+          <h3 className="grupo">Prazos</h3>
+          {prazos.map(({ chave, nome, min, max, padrao }) => (
+            <label key={chave} className="campo">
+              {nome}
+              <input type="number" name={chave} min={min} max={max} step={1} required defaultValue={atuais.get(chave) ?? padrao} />
+            </label>
+          ))}
+
+          <h3 className="grupo">Probabilidade por etapa (%)</h3>
+          {probabilidades.map(({ chave, nome, min, max, padrao }) => (
+            <label key={chave} className="campo">
+              {nome}
+              <input type="number" name={chave} min={min} max={max} step={1} required defaultValue={atuais.get(chave) ?? padrao} />
+            </label>
+          ))}
+        </Formulario>
+
+        <Formulario acao={guardarListas} botao="Guardar listas">
+          <div className="col-span-full">
+            <h2>Listas de escolha</h2>
+            <p className="mt-1 text-sm text-muted">Introduza uma opção por linha. As alterações aplicam-se às escolhas futuras. Os registos existentes conservam os valores guardados.</p>
+          </div>
+          <div className="col-span-full grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {listas.map(([chave, nome]) => (
+              <label key={chave} className="campo">
+                {nome}
+                <textarea
+                  name={chave}
+                  rows={5}
+                  defaultValue={opcoes.filter((opcao) => opcao.lista === chave).map((opcao) => opcao.valor).join("\n")}
+                />
+              </label>
+            ))}
+          </div>
+        </Formulario>
+      </div>
+    </main>
+  );
 }

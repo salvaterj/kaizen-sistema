@@ -3,75 +3,87 @@ import { redirect } from "next/navigation";
 
 import { auth } from "~/server/auth";
 import { db } from "~/server/db";
-import { guardarMembro } from "./actions";
+import { Formulario } from "./formulario";
 import { LinkSenha } from "./link-senha";
+import { perfis } from "./perfis";
 
-export const metadata = { title: "Equipa" };
+export const metadata = { title: "Equipa e acessos" };
 
-const mensagens: Record<string, string> = {
-  dados: "Preencha o nome, um email válido e o perfil.",
-  email: "Já existe uma pessoa com este email.",
-  direcao: "É necessário manter pelo menos uma pessoa ativa na direção.",
-  ausente: "Esta pessoa já não está disponível.",
-  acesso: "A sua conta já não tem acesso à gestão da equipa.",
-  inesperado: "Não foi possível guardar. Tente novamente.",
-};
-
-const input = "mt-1 min-h-10 w-full rounded-md border border-line bg-surface px-3";
-const button = "min-h-10 rounded-md bg-primary px-4 text-on-primary";
-
-function Campos({ membro }: { membro?: { id: string; nome: string; email: string; funcao: string | null; papel: string; ativo: boolean } }) {
-  return (
-    <>
-      {membro && <input type="hidden" name="id" value={membro.id} />}
-      <div className="grid gap-3 sm:grid-cols-2">
-        <label>Nome<input className={input} name="nome" required maxLength={120} defaultValue={membro?.nome} /></label>
-        <label>Email<input className={input} name="email" type="email" required maxLength={254} defaultValue={membro?.email} /></label>
-        <label>Função<input className={input} name="funcao" maxLength={120} defaultValue={membro?.funcao ?? ""} /></label>
-        <label>Perfil
-          <select className={input} name="papel" defaultValue={membro?.papel ?? "EQUIPA"}>
-            <option value="DIRECAO">Direção</option>
-            <option value="EQUIPA">Equipa</option>
-          </select>
-        </label>
-      </div>
-      <label className="mt-4 flex items-center gap-2"><input type="checkbox" name="ativo" defaultChecked={membro?.ativo ?? true} /> Acesso ativo</label>
-      <button className={`mt-4 ${button}`}>Guardar</button>
-    </>
-  );
-}
-
-export default async function Equipa({ searchParams }: { searchParams: Promise<{ erro?: string; guardado?: string }> }) {
+export default async function Equipa({
+  searchParams,
+}: { searchParams: Promise<{ membro?: string; guardado?: string }> }) {
   const session = await auth();
   if (session?.user.papel !== "DIRECAO") redirect("/");
   const [membros, params] = await Promise.all([
-    db.membro.findMany({ orderBy: { nome: "asc" }, select: { id: true, nome: true, email: true, funcao: true, papel: true, ativo: true } }),
+    db.membro.findMany({
+      orderBy: { nome: "asc" },
+      select: { id: true, nome: true, email: true, funcao: true, papel: true, ativo: true, senhaHash: true },
+    }),
     searchParams,
   ]);
+  const selecionado = membros.find((membro) => membro.id === params.membro);
 
   return (
-    <main className="mx-auto max-w-4xl px-4 py-10">
-      <Link href="/" className="text-sm text-muted">← Voltar ao início</Link>
-      <h1 className="mt-4 text-4xl">Equipa e acessos</h1>
-      <p className="mt-2 text-muted">Cadastre cada pessoa com o seu próprio email. Gere um link de senha para enviar pelo WhatsApp.</p>
-      {params.erro && <p role="alert" className="mt-4 rounded-md bg-red-bg p-3 text-red">{mensagens[params.erro] ?? mensagens.inesperado}</p>}
-      {params.guardado && <p role="status" className="mt-4 rounded-md bg-sunk p-3">Pessoa guardada.</p>}
-      <details className="mt-6 rounded-lg bg-surface p-5 shadow-elev">
-        <summary className="cursor-pointer font-medium">+ Adicionar pessoa</summary>
-        <form action={guardarMembro} className="mt-4"><Campos /></form>
+    <main>
+      <h1>Equipa e acessos</h1>
+      <nav className="work-tabs" aria-label="Administração">
+        <Link href="/definicoes">Definições</Link>
+        <Link href="/equipa" aria-current="page">Equipa e acessos</Link>
+      </nav>
+      <p className="text-muted">Registe cada pessoa com o seu email. Depois de guardar, pode partilhar o link para a pessoa definir a palavra-passe.</p>
+      {selecionado && params.guardado && (
+        <p role="status" className="mt-4 rounded-md bg-ok-bg p-3 text-ok">
+          {params.guardado === "novo"
+            ? selecionado.ativo
+              ? `${selecionado.nome} foi adicionado à equipa. Gere o link de primeiro acesso abaixo.`
+              : `${selecionado.nome} foi adicionado à equipa com o acesso inativo.`
+            : "Alterações guardadas."}
+        </p>
+      )}
+
+      <details className="mt-5 rounded-lg bg-surface p-4 shadow-elev">
+        <summary className="min-h-11 cursor-pointer font-semibold">Adicionar pessoa</summary>
+        <Formulario />
       </details>
-      <div className="mt-5 space-y-3">
-        {membros.map((membro) => (
-          <details key={membro.id} className="rounded-lg bg-surface p-5 shadow-elev">
-            <summary className="cursor-pointer">
-              <span className="font-medium">{membro.nome}</span>
-              <span className="ml-2 text-sm text-muted">{membro.email} · {membro.ativo ? "Ativo" : "Inativo"} · {membro.papel === "DIRECAO" ? "Direção" : membro.papel === "EQUIPA" ? "Equipa" : "Leitura"}</span>
-            </summary>
-            <form action={guardarMembro} className="mt-4"><Campos membro={membro} /></form>
-            {membro.ativo && <LinkSenha membroId={membro.id} />}
-          </details>
-        ))}
-      </div>
+
+      <section className="mt-5 rounded-lg bg-surface shadow-elev">
+        <h2 className="border-b border-line px-4 py-3">Pessoas registadas</h2>
+        {membros.length === 0 && <p className="p-4 text-muted">Ainda sem pessoas registadas.</p>}
+        <ul className="divide-y divide-line">
+          {membros.map(({ senhaHash, ...membro }) => {
+            const primeiroAcesso = !senhaHash;
+
+            return (
+              <li key={membro.id} id={`membro-${membro.id}`} className="scroll-mt-4">
+                <details open={params.membro === membro.id || undefined}>
+                  <summary className="cursor-pointer px-4 py-3">
+                    <span className="inline-flex w-[calc(100%-1.25em)] flex-wrap items-center justify-between gap-2 align-middle">
+                      <span className="min-w-0">
+                        <span className="block font-semibold">
+                          {membro.nome}{membro.id === session.user.membroId && <small className="ml-2 font-normal text-muted">(a sua conta)</small>}
+                        </span>
+                        <span className="block text-sm text-muted [overflow-wrap:anywhere]">{[membro.funcao, membro.email].filter(Boolean).join(" · ")}</span>
+                      </span>
+                      <span className="flex flex-wrap items-center gap-2 text-xs">
+                        <span className="rounded-md bg-sunk px-2 py-1">{perfis[membro.papel].nome}</span>
+                        <span className={membro.ativo ? "text-ok" : "text-muted"}>
+                          {!membro.ativo ? "Inativo" : primeiroAcesso ? "Primeiro acesso pendente" : "Ativo"}
+                        </span>
+                      </span>
+                    </span>
+                  </summary>
+                  <div className="border-t border-line p-4">
+                    <Formulario key={JSON.stringify(membro)} membro={membro} />
+                    {membro.ativo && (
+                      <LinkSenha key={membro.email} membroId={membro.id} primeiroAcesso={primeiroAcesso} />
+                    )}
+                  </div>
+                </details>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     </main>
   );
 }

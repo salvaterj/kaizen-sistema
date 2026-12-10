@@ -1,6 +1,6 @@
 "use server";
 
-import { Prisma, type Papel } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
@@ -13,10 +13,20 @@ const membroSchema = z.object({
   nome: z.string().trim().min(1).max(120),
   email: z.string().trim().toLowerCase().email().max(254),
   funcao: z.string().trim().max(120),
-  papel: z.enum(["DIRECAO", "EQUIPA"]),
+  papel: z.enum(["DIRECAO", "EQUIPA", "LEITURA"]),
+  id: z.string().max(100),
+  ativo: z.enum(["on", "off"]).nullable(),
 });
 
-export async function guardarMembro(formData: FormData) {
+const mensagens: Record<string, string> = {
+  email: "Já existe uma pessoa com este email.",
+  direcao: "É necessário manter pelo menos uma pessoa ativa na direção.",
+  ausente: "Esta pessoa já não está disponível.",
+  acesso: "A sua conta já não tem acesso à gestão da equipa.",
+  inesperado: "Não foi possível guardar. Tente novamente.",
+};
+
+export async function guardarMembro(_estado: { erro: string }, formData: FormData) {
   const session = await auth();
   if (!session?.user.membroId || session.user.papel !== "DIRECAO") {
     redirect("/entrar");
@@ -27,12 +37,22 @@ export async function guardarMembro(formData: FormData) {
     email: formData.get("email"),
     funcao: formData.get("funcao") ?? "",
     papel: formData.get("papel"),
+    id: formData.get("id") ?? "",
+    ativo: formData.get("ativo"),
   });
-  const id = String(formData.get("id") ?? "");
-  const ativo = formData.get("ativo") === "on";
-  if (!dados.success) redirect("/equipa?erro=dados");
+  if (!dados.success) {
+    const campo = dados.error.issues[0]?.path[0];
+    if (campo === "nome") return { erro: "Introduza um nome com até 120 caracteres." };
+    if (campo === "email") return { erro: "Introduza um email válido." };
+    if (campo === "funcao") return { erro: "A função pode ter até 120 caracteres." };
+    if (campo === "papel") return { erro: "Escolha um perfil de acesso." };
+    return { erro: "Verifique os dados e tente novamente." };
+  }
+  const { id, nome, email, funcao, papel } = dados.data;
+  const ativo = dados.data.ativo === "on";
 
   let erro = "";
+  let membroId = id;
   try {
     await db.$transaction(async (tx) => {
       // Serializa as alterações para manter pelo menos uma pessoa ativa na direção.
@@ -48,7 +68,7 @@ export async function guardarMembro(formData: FormData) {
         erro = "ausente";
         return;
       }
-      if (existente?.papel === "DIRECAO" && existente.ativo && (!ativo || dados.data.papel !== "DIRECAO")) {
+      if (existente?.papel === "DIRECAO" && existente.ativo && (!ativo || papel !== "DIRECAO")) {
         const restantes = await tx.membro.count({
           where: { papel: "DIRECAO", ativo: true, id: { not: existente.id } },
         });
@@ -59,22 +79,30 @@ export async function guardarMembro(formData: FormData) {
       }
 
       const membro = {
-        ...dados.data,
-        funcao: dados.data.funcao || null,
-        papel: dados.data.papel as Papel,
+        nome,
+        email,
+        funcao: funcao || null,
+        papel,
         ativo,
       };
       if (existente) {
-        await tx.membro.update({ where: { id: existente.id }, data: {
-          ...membro,
-          sessaoVersao: existente.email !== membro.email || existente.ativo !== membro.ativo || existente.papel !== membro.papel
-            ? { increment: 1 } : undefined,
-        } });
-        if (existente.email !== membro.email || existente.ativo !== membro.ativo) {
-          await tx.redefinicaoSenha.updateMany({ where: { membroId: existente.id, usadoEm: null }, data: { usadoEm: new Date() } });
+        const mudouContactoOuEstado = existente.email !== email || existente.ativo !== ativo;
+        await tx.membro.update({
+          where: { id: existente.id },
+          data: {
+            ...membro,
+            sessaoVersao: mudouContactoOuEstado || existente.papel !== papel ? { increment: 1 } : undefined,
+          },
+        });
+        if (mudouContactoOuEstado) {
+          await tx.redefinicaoSenha.updateMany({
+            where: { membroId: existente.id, usadoEm: null },
+            data: { usadoEm: new Date() },
+          });
         }
       } else {
-        await tx.membro.create({ data: membro });
+        const criado = await tx.membro.create({ data: membro, select: { id: true } });
+        membroId = criado.id;
       }
     }, { timeout: 30000, maxWait: 10000 });
   } catch (error) {
@@ -86,14 +114,17 @@ export async function guardarMembro(formData: FormData) {
     }
   }
   esquecerMembros();
-  if (erro) redirect(`/equipa?erro=${erro}`);
+  if (erro) return { erro: mensagens[erro] ?? mensagens.inesperado! };
   revalidatePath("/equipa");
-  redirect("/equipa?guardado=1");
+  const membroGuardado = encodeURIComponent(membroId);
+  const ancora = !id && ativo ? "acesso" : "membro";
+  redirect(`/equipa?membro=${membroGuardado}&guardado=${id ? "edicao" : "novo"}#${ancora}-${membroGuardado}`);
 }
 
 export async function criarLinkSenha(membroId: string) {
   const session = await auth();
   if (!session?.user.membroId || session.user.papel !== "DIRECAO") return { erro: "Sem acesso." };
+  if (!z.string().min(1).max(100).safeParse(membroId).success) return { erro: "Conta inválida." };
   const { novoToken } = await import("~/server/auth/password");
   const { token, hash } = novoToken();
   const criado = await db.$transaction(async (tx) => {
@@ -105,5 +136,5 @@ export async function criarLinkSenha(membroId: string) {
     await tx.redefinicaoSenha.create({ data: { membroId, tokenHash: hash, expiraEm: new Date(Date.now() + 24 * 60 * 60 * 1000) } });
     return true;
   }, { timeout: 30000, maxWait: 10000 });
-  return criado ? { token } : { erro: "Não foi possível criar o link. Confira se a pessoa está ativa." };
+  return criado ? { token } : { erro: "Não foi possível criar o link. Verifique se a pessoa tem acesso ativo." };
 }
