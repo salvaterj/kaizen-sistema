@@ -1,0 +1,42 @@
+.tabela-operacional {
+  overflow-x: auto;
+}
+
+.tabela-operacional tbody tr + tr {
+  border-top: 1px solid var(--line);
+}
+
+.tabela-operacional td,
+.tabela-operacional th {
+  vertical-align: top;
+}
+
+.tabela-operacional th {
+  white-space: nowrap;
+}
+
+.form-seccoes .campo-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.form-seccoes input[type="checkbox"] {
+  width: 1rem;
+  min-height: 0;
+  height: 1rem;
+  margin: 0;
+  padding: 0;
+  accent-color: var(--primary);
+}
+
+.rodape-form button.apagar-registo {
+  order: -1;
+  margin-inline-end: auto;
+  background: transparent;
+  color: var(--red);
+}
+
+.form-seccoes .campo[hidden] {
+  display: none;
+}

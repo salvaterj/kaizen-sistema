@@ -1,22 +1,76 @@
-import { redirect } from "next/navigation";
-import { auth } from "~/server/auth";
+import Link from "next/link";
 import { db } from "~/server/db";
-import { guardarEvento, apagarEvento, guardarConvidado, apagarConvidado } from "./actions";
-import { membroEmCache } from "~/server/membro-cache";
-const input = "mt-1 w-full rounded-md border border-stone-300 bg-white px-3 py-2 text-sm";
-const button = "rounded-md bg-stone-900 px-4 py-2 text-sm text-white";
-type Evento = { id: string; nome: string; data: Date | null; notas: string | null; orcamento?: { toString(): string } | null };
-type Opcao = { id: string; nome: string };
-type Convidado = { id: string; nome: string | null; tipo: string | null; clienteId: string | null; parceiroId: string | null; confirmado: string | null; pessoas: number | null; notas: string | null; conviteEnviado: boolean; followUpFeito: boolean };
-function EventoForm({ e, direcao }: { e?: Evento; direcao: boolean }) { return <form action={guardarEvento} className="mt-4 grid gap-3 sm:grid-cols-2">{e && <input type="hidden" name="id" value={e.id} />}<label>Nome<input className={input} name="nome" required maxLength={200} defaultValue={e?.nome} /></label><label>Data<input className={input} name="data" type="date" defaultValue={e?.data?.toISOString().slice(0,10) ?? ""} /></label>{direcao && <label>Orçamento (€)<input className={input} name="orcamento" type="number" min="0" max="99999999.99" step="0.01" defaultValue={e?.orcamento?.toString() ?? ""} /></label>}<label className="sm:col-span-2">Notas<textarea className={input} name="notas" maxLength={5000} defaultValue={e?.notas ?? ""} /></label><div><button className={button}>Guardar</button></div></form>; }
-function ConvidadoForm({ eventoId, g, clientes, parceiros, tipos }: { eventoId: string; g?: Convidado; clientes: Opcao[]; parceiros: Opcao[]; tipos: string[] }) { return <form action={guardarConvidado} className="mt-4 grid gap-3 sm:grid-cols-2"><input type="hidden" name="eventoId" value={eventoId} />{g && <input type="hidden" name="id" value={g.id} />}<label>Nome (ou selecione cliente ou parceiro)<input className={input} name="nome" maxLength={200} defaultValue={g?.nome ?? ""} /></label><label>Tipo<input className={input} name="tipo" list="tipos-convidado" maxLength={120} defaultValue={g?.tipo ?? ""} /></label><datalist id="tipos-convidado">{tipos.map(t => <option key={t} value={t} />)}</datalist><label>Cliente<select className={input} name="clienteId" defaultValue={g?.clienteId ?? ""}><option value="">Nenhum</option>{clientes.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></label><label>Parceiro<select className={input} name="parceiroId" defaultValue={g?.parceiroId ?? ""}><option value="">Nenhum</option>{parceiros.map(p => <option key={p.id} value={p.id}>{p.nome}</option>)}</select></label><label>Confirmação<select className={input} name="confirmado" defaultValue={g?.confirmado ?? ""}><option value="">Por confirmar</option><option>Sim</option><option>Não</option><option>Talvez</option></select></label><label>Pessoas<input className={input} type="number" name="pessoas" min="0" max="999999" defaultValue={g?.pessoas ?? ""} /></label><label className="sm:col-span-2">Notas<textarea className={input} name="notas" maxLength={5000} defaultValue={g?.notas ?? ""} /></label><label><input type="checkbox" name="conviteEnviado" defaultChecked={g?.conviteEnviado} /> Convite enviado</label><label><input type="checkbox" name="followUpFeito" defaultChecked={g?.followUpFeito} /> Follow-up feito</label><div><button className={button}>Guardar convidado</button></div></form>; }
-export default async function Relacionamento({ searchParams }: { searchParams: Promise<{ erro?: string; guardado?: string }> }) {
-  const s = await auth(); if (!s?.user.membroId) redirect("/entrar"); const m = await membroEmCache(s.user.membroId); if (!m?.ativo) redirect("/entrar"); if (m.papel === "LEITURA") redirect("/");
-  const direcao = m.papel === "DIRECAO", params = await searchParams;
-  const [eventos, clientes, parceiros, tipos] = await Promise.all([
-    db.eventoRelacionamento.findMany({ select: { id: true, nome: true, data: true, notas: true, ...(direcao ? { orcamento: true } : {}), convidados: { select: { id: true, nome: true, tipo: true, clienteId: true, parceiroId: true, confirmado: true, pessoas: true, notas: true, conviteEnviado: true, followUpFeito: true, cliente: { select: { nome: true } }, parceiro: { select: { nome: true } } } } }, orderBy: { data: "asc" } }),
-    db.cliente.findMany({ where: { apagadoEm: null }, select: { id: true, nome: true }, orderBy: { nome: "asc" } }), db.parceiro.findMany({ select: { id: true, nome: true }, orderBy: { nome: "asc" } }), db.listaOpcao.findMany({ where: { lista: "tipoConvidado" }, select: { valor: true }, orderBy: { ordem: "asc" } }),
-  ]);
-  return <main className="mx-auto max-w-6xl px-5 py-8 text-stone-900"><h1 className="text-3xl font-semibold">Eventos de relacionamento</h1><p className="mt-2 text-stone-500">Eventos da empresa para clientes e parceiros, convidados e follow-up.</p>{params.erro && <p role="alert" className="mt-4 rounded bg-red-50 p-3 text-red-800">Confira os dados: indique um nome, cliente ou parceiro e selecione apenas um vínculo.</p>}{params.guardado && <p className="mt-4 text-green-700">Alteração guardada.</p>}<details className="mt-5 rounded-lg bg-white p-4"><summary className="cursor-pointer font-medium">+ Novo evento</summary><EventoForm direcao={direcao} /></details>
-  <div className="mt-5 space-y-4">{eventos.length === 0 && <p>Sem eventos de relacionamento.</p>}{eventos.map(e => { const confirmados = e.convidados.filter(g => g.confirmado === "Sim"), pendentes = confirmados.filter(g => !g.followUpFeito).length; return <details key={e.id} className="rounded-lg bg-white p-5"><summary className="cursor-pointer"><strong>{e.nome}</strong> · {e.data ? e.data.toLocaleDateString("pt-PT", { timeZone: "UTC" }) : "Data a definir"} · {e.convidados.length} convidados · {e.convidados.filter(g => g.conviteEnviado).length} convites enviados · {confirmados.length} confirmados · {confirmados.reduce((n,g) => n + (g.pessoas ?? 0), 0)} pessoas · {pendentes} follow-ups pendentes{direcao && e.orcamento != null && ` · Orçamento ${new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" }).format(Number(e.orcamento))}`}</summary>{e.notas && <p className="mt-3 text-sm">{e.notas}</p>}<details className="mt-3"><summary className="cursor-pointer text-sm">Editar evento</summary><EventoForm e={e} direcao={direcao} /><form action={apagarEvento} className="mt-4"><input type="hidden" name="id" value={e.id} /><button className="text-sm text-red-700">Apagar evento e convidados</button></form></details><details className="mt-3"><summary className="cursor-pointer text-sm">+ Adicionar convidado</summary><ConvidadoForm eventoId={e.id} clientes={clientes} parceiros={parceiros} tipos={tipos.map(t => t.valor)} /></details><div className="mt-4 space-y-2">{e.convidados.map(g => <details key={g.id} className="rounded border border-stone-200 p-3"><summary className="cursor-pointer">{g.nome || g.cliente?.nome || g.parceiro?.nome || "Convidado"} · {g.tipo || "Sem tipo"} · {g.conviteEnviado ? "Convite enviado" : "Convite por enviar"} · {g.confirmado || "Por confirmar"} · {g.pessoas ?? 0} pessoas · {g.followUpFeito ? "Follow-up feito" : "Follow-up por fazer"}</summary><ConvidadoForm eventoId={e.id} g={g} clientes={clientes} parceiros={parceiros} tipos={tipos.map(t => t.valor)} /><form action={apagarConvidado} className="mt-4"><input type="hidden" name="eventoId" value={e.id} /><input type="hidden" name="id" value={g.id} /><button className="text-sm text-red-700">Apagar convidado</button></form></details>)}</div></details>; })}</div></main>;
+import { hojeLisboa } from "../datas/lib";
+import { Etiqueta, Indicadores, PainelFormulario } from "../parceiros/elementos";
+import { controlo, primario, secundario } from "../parceiros/estilos";
+import { acessoOperacional, dataPt, euros, hrefCom, normalizar, parametro, type Query } from "../parceiros/lib";
+import { EventoForm } from "./formularios";
+import { detalheEvento, resumoEvento } from "./resumo";
+
+export const metadata = { title: "Eventos de relacionamento" };
+const CAMINHO = "/relacionamento";
+
+export default async function Relacionamento({ searchParams }: { searchParams: Promise<Query> }) {
+  const membro = await acessoOperacional();
+  const direcao = membro.papel === "DIRECAO";
+  const query = await searchParams;
+  const q = parametro(query, "q");
+  const novo = parametro(query, "novo") === "1";
+  const hoje = hojeLisboa();
+  const eventos = await db.eventoRelacionamento.findMany({
+    select: {
+      id: true, nome: true, data: true, notas: true,
+      ...(direcao ? { orcamento: true } : {}),
+      convidados: { select: { confirmado: true, pessoas: true, conviteEnviado: true, followUpFeito: true } },
+    },
+    orderBy: [{ data: { sort: "asc", nulls: "last" } }, { nome: "asc" }],
+  });
+  const pesquisa = normalizar(q);
+  const lista = eventos.filter((evento) => normalizar([evento.nome, evento.notas].join(" ")).includes(pesquisa));
+
+  return (
+    <main className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1>Eventos de relacionamento</h1>
+        <Link href={`${hrefCom(CAMINHO, { q, novo: "1" })}#formulario`} className={primario}>Novo evento</Link>
+      </div>
+      <p className="text-muted">Eventos da empresa para clientes e parceiros, com convites e follow-up.</p>
+      {query.erro && <p role="alert" className="rounded-md bg-red-bg p-3 text-red">Não foi possível guardar o evento. Confira os dados.</p>}
+      {query.apagado && <p role="status" className="rounded-md bg-sunk p-3">Evento apagado.</p>}
+      {novo && (
+        <PainelFormulario titulo="Novo evento">
+          <EventoForm direcao={direcao} voltar={hrefCom(CAMINHO, { q })} />
+        </PainelFormulario>
+      )}
+      <form action={CAMINHO} className="flex flex-wrap items-end gap-2">
+        <label className="min-w-44 flex-1">
+          Pesquisar eventos
+          <input type="search" name="q" className={controlo} maxLength={200} defaultValue={q} placeholder="Nome ou notas" />
+        </label>
+        <button className={secundario}>Pesquisar</button>
+      </form>
+      {!lista.length && <p className="rounded-lg bg-surface p-4 text-muted shadow-elev">Sem eventos neste filtro.</p>}
+      <div className="grid gap-3 xl:grid-cols-2">
+        {lista.map((evento) => {
+          const resumo = resumoEvento(evento.data, evento.convidados, hoje);
+          return (
+            <Link prefetch={false} key={evento.id} className="space-y-2 rounded-lg bg-surface p-4 shadow-elev hover:bg-sunk" href={detalheEvento(evento.id)}>
+              <h2>{evento.nome}</h2>
+              <p className="text-muted">
+                {evento.data ? dataPt(evento.data) : "Data a definir"}
+                {direcao && evento.orcamento != null && ` · Orçamento de ${euros(Number(evento.orcamento))}`}
+              </p>
+              <Indicadores dados={[
+                ["Convidados", resumo.convidados],
+                ["Convites enviados", resumo.enviados],
+                ["Confirmados", resumo.confirmados],
+                ["Pessoas confirmadas", resumo.pessoas],
+              ]} />
+              {resumo.pendentes > 0 && <Etiqueta tom="vermelho">{resumo.pendentes} por contactar</Etiqueta>}
+            </Link>
+          );
+        })}
+      </div>
+    </main>
+  );
 }
