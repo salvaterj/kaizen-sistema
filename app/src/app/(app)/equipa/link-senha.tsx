@@ -3,30 +3,64 @@
 import { useState, useTransition } from "react";
 import { criarLinkSenha } from "./actions";
 
-export function LinkSenha({ membroId }: { membroId: string }) {
+export function LinkSenha({ membroId, primeiroAcesso }: { membroId: string; primeiroAcesso: boolean }) {
   const [link, setLink] = useState("");
   const [erro, setErro] = useState("");
   const [copiado, setCopiado] = useState(false);
   const [pendente, iniciar] = useTransition();
 
+  function gerar() {
+    iniciar(async () => {
+      setErro("");
+      setCopiado(false);
+      try {
+        const resultado = await criarLinkSenha(membroId);
+        if (resultado.token) {
+          const url = new URL("/entrar/definir-senha", window.location.origin);
+          url.hash = new URLSearchParams({ token: resultado.token }).toString();
+          setLink(url.toString());
+        } else {
+          setLink("");
+          setErro(resultado.erro ?? "Não foi possível criar o link.");
+        }
+      } catch {
+        setLink("");
+        setErro("Não foi possível criar o link. Tente novamente.");
+      }
+    });
+  }
+
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(link);
+      setErro("");
+      setCopiado(true);
+    } catch {
+      setErro("Selecione e copie o link manualmente.");
+    }
+  }
+
   return (
-    <div className="mt-5 border-t border-line pt-4">
-      <button type="button" className="rounded-md border border-line px-3 py-2" disabled={pendente} onClick={() => iniciar(async () => {
-        setLink(""); setErro(""); setCopiado(false);
-        try {
-          const resultado = await criarLinkSenha(membroId);
-          if (resultado.token) setLink(`${window.location.origin}/entrar/definir-senha#token=${resultado.token}`);
-          else setErro(resultado.erro ?? "Não foi possível criar o link.");
-        } catch { setErro("Não foi possível criar o link. Tente novamente."); }
-      })}>{pendente ? "A gerar…" : "Gerar link de senha"}</button>
-      {erro && <p role="alert" className="mt-2 text-red">{erro}</p>}
-      {link && <div className="mt-3">
-        <p className="text-sm text-muted">Envie este link pelo WhatsApp. É válido por 24 horas e pode ser usado uma vez.</p>
-        <input aria-label="Link de senha" className="mt-2 w-full rounded-md bg-sunk p-2" readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
-        <button type="button" className="mt-2 rounded-md border border-line px-3 py-2" onClick={async () => {
-          try { await navigator.clipboard.writeText(link); setCopiado(true); } catch { setErro("Selecione e copie o link acima."); }
-        }}>{copiado ? "Copiado" : "Copiar link"}</button>
-      </div>}
-    </div>
+    <section id={`acesso-${membroId}`} className="mt-7 scroll-mt-4 border-t border-line pt-4">
+      <h3 className="secao-rotulo">{primeiroAcesso ? "Primeiro acesso" : "Reposição da palavra-passe"}</h3>
+      <p className="mb-3 mt-1 text-sm text-muted">Cada novo link substitui o anterior e pode ser usado uma vez durante 24 horas.</p>
+      <button type="button" className="min-h-11 rounded-md border border-line px-3 hover:bg-sunk" disabled={pendente} onClick={gerar}>
+        {pendente ? "A gerar…" : primeiroAcesso ? "Gerar link de primeiro acesso" : "Gerar link de reposição"}
+      </button>
+      {link && !pendente && (
+        <div className="mt-3">
+          <p role="status" className="text-sm text-muted">{copiado ? "Link copiado." : "Link criado. Partilhe-o diretamente com a pessoa."}</p>
+          <input
+            aria-label={primeiroAcesso ? "Link de primeiro acesso" : "Link de reposição"}
+            className="mt-2 w-full rounded-md bg-sunk p-2"
+            readOnly
+            value={link}
+            onFocus={(event) => event.currentTarget.select()}
+          />
+          <button type="button" className="mt-2 min-h-11 rounded-md border border-line px-3 hover:bg-sunk" onClick={copiar}>Copiar link</button>
+        </div>
+      )}
+      {erro && <p role="alert" className="mt-2 text-sm text-red">{erro}</p>}
+    </section>
   );
 }
