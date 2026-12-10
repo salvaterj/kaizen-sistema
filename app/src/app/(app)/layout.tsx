@@ -33,7 +33,7 @@ export default async function AppLayout({
       <div className="shell-workspace">
         <header className="shell-topbar">
           <img className="shell-mobile-brand" src="/marca/simbolo.svg" alt="" width="38" height="38" />
-          <Barra podeCriar={session.user.papel !== "LEITURA"} />
+          <Barra podeCriar={session.user.papel !== "LEITURA"} direcao={session.user.papel === "DIRECAO"} />
           <div className="shell-so-movel"><Tema className="shell-link" /><form action={sair}><button type="submit" className="shell-link">Sair</button></form></div>
         </header>
         {children}

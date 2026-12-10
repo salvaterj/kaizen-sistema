@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { GRUPOS } from "./navegacao";
+import { Pesquisa } from "./pesquisa";
 
 const CRIAR = [
   { href: "/dossies/novo", label: "Novo dossiê" },
@@ -13,7 +14,7 @@ const CRIAR = [
 ];
 
 /** Título da secção atual, como o protótipo, e o menu "+ Criar". */
-export function Barra({ podeCriar }: { podeCriar: boolean }) {
+export function Barra({ podeCriar, direcao }: { podeCriar: boolean; direcao: boolean }) {
   const pathname = usePathname();
   const itens = GRUPOS.flatMap((g) => g.itens);
   const atual = itens
@@ -23,6 +24,7 @@ export function Barra({ podeCriar }: { podeCriar: boolean }) {
   return (
     <>
       <span className="shell-titulo">{atual?.label ?? "KAI ZEN Experience"}</span>
+      <Pesquisa direcao={direcao} />
       {podeCriar && (
         <details className="criar">
           <summary>+ Criar</summary>
