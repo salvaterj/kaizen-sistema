@@ -56,7 +56,6 @@ function atualizar() {
 
 async function bloquearOportunidade(tx: Prisma.TransactionClient, id: string) {
   await tx.$executeRaw`SELECT pg_advisory_xact_lock(21892030, hashtext(${id}))`;
-  return tx.oportunidade.findUnique({ where: { id } });
 }
 
 async function confirmarPreDossie(tx: Prisma.TransactionClient, etapa: Etapa, eventoId: string | null) {
@@ -80,36 +79,41 @@ export async function guardarOportunidade(form: FormData) {
   const parsed = oportunidade.safeParse(Object.fromEntries(chaves.map((chave) => [chave, valor(form, chave)])));
   if (!parsed.success) falhar(destino);
   const v = parsed.data;
+  const etapaAnterior = z.enum(Etapa).safeParse(valor(form, "etapaAnterior")).data;
+  if (id && !etapaAnterior) falhar(destino);
+
+  const [anterior, cliente, prospectou, parceiro, evento] = await Promise.all([
+    id ? db.oportunidade.findUnique({
+      where: { id },
+      select: { etapa: true, clienteId: true, eventoId: true, prospectouId: true },
+    }) : null,
+    v.clienteId ? db.cliente.findUnique({
+      where: { id: v.clienteId },
+      select: { apagadoEm: true },
+    }) : null,
+    v.prospectouId ? db.membro.findUnique({
+      where: { id: v.prospectouId },
+      select: { ativo: true },
+    }) : null,
+    v.parceiroId ? db.parceiro.findUnique({ where: { id: v.parceiroId }, select: { id: true } }) : null,
+    v.eventoId ? db.evento.findUnique({
+      where: { id: v.eventoId },
+      select: { clienteId: true, oportunidade: { select: { id: true } } },
+    }) : null,
+  ]);
+
+  if (id && (!anterior || anterior.etapa !== etapaAnterior ||
+      (anterior.clienteId ?? "") !== valor(form, "clienteAnterior") ||
+      (anterior.eventoId ?? "") !== valor(form, "eventoAnterior"))) falhar(destino, "alterado");
+  if ((v.clienteId && (!cliente || (cliente.apagadoEm && anterior?.clienteId !== v.clienteId))) ||
+      (v.prospectouId && (!prospectou || (!prospectou.ativo && anterior?.prospectouId !== v.prospectouId))) ||
+      (v.parceiroId && !parceiro) ||
+      (v.eventoId && (!evento || evento.clienteId !== v.clienteId || (evento.oportunidade && evento.oportunidade.id !== id)))) {
+    falhar(destino);
+  }
 
   const resultado = await db.$transaction(async (tx) => {
-    const anterior = id ? await bloquearOportunidade(tx, id) : null;
-    if (id && !anterior) return null;
-    if (anterior && (
-      anterior.etapa !== valor(form, "etapaAnterior") ||
-      (anterior.clienteId ?? "") !== valor(form, "clienteAnterior") ||
-      (anterior.eventoId ?? "") !== valor(form, "eventoAnterior")
-    )) return null;
-
-    const [cliente, membro, parceiro, evento] = await Promise.all([
-      v.clienteId ? tx.cliente.findFirst({
-        where: { id: v.clienteId, ...(anterior?.clienteId === v.clienteId ? {} : { apagadoEm: null }) },
-        select: { id: true },
-      }) : true,
-      v.prospectouId ? tx.membro.findFirst({
-        where: { id: v.prospectouId, ...(anterior?.prospectouId === v.prospectouId ? {} : { ativo: true }) },
-        select: { id: true },
-      }) : true,
-      v.parceiroId ? tx.parceiro.findUnique({ where: { id: v.parceiroId }, select: { id: true } }) : true,
-      v.eventoId ? tx.evento.findUnique({
-        where: { id: v.eventoId },
-        select: { clienteId: true, oportunidade: { select: { id: true } } },
-      }) : null,
-    ]);
-
-    if (!cliente || !membro || !parceiro ||
-        (v.eventoId && (!evento || evento.clienteId !== v.clienteId || (evento.oportunidade && evento.oportunidade.id !== id)))) {
-      return null;
-    }
+    if (id) await bloquearOportunidade(tx, id);
 
     const dados = {
       entrada: diaUtc(v.entrada), clienteId: v.clienteId || null, nomeLead: v.nomeLead || null,
@@ -118,11 +122,16 @@ export async function guardarOportunidade(form: FormData) {
       valor: v.valor ? new Prisma.Decimal(v.valor) : null, etapa: v.etapa, followUp: dataOpcional(v.followUp),
       motivoPerda: v.etapa === "PERDIDO" ? v.motivoPerda : null, notas: v.notas || null, eventoId: v.eventoId || null,
     };
-    const guardada = id ? await tx.oportunidade.update({ where: { id }, data: dados }) : await tx.oportunidade.create({ data: dados });
+    const guardada = anterior
+      ? await tx.oportunidade.update({ where: { id, AND: anterior }, data: dados })
+      : await tx.oportunidade.create({ data: dados });
     await confirmarPreDossie(tx, guardada.etapa, guardada.eventoId);
     return guardada;
   }).catch((error: unknown) => {
-    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return null;
+    if (error instanceof Prisma.PrismaClientKnownRequestError) {
+      if (error.code === "P2025") falhar(destino, "alterado");
+      if (error.code === "P2002" || error.code === "P2003") return null;
+    }
     throw error;
   });
 
@@ -140,15 +149,16 @@ export async function moverOportunidade(form: FormData) {
   if (etapa.data === "PERDIDO" && (!motivo.success || !motivo.data)) falhar({ perder: id }, "motivo");
 
   const resultado = await db.$transaction(async (tx) => {
-    const lead = await bloquearOportunidade(tx, id);
-    if (!lead || lead.etapa !== anterior.data) return null;
-
+    await bloquearOportunidade(tx, id);
     const guardada = await tx.oportunidade.update({
-      where: { id },
+      where: { id, etapa: anterior.data },
       data: { etapa: etapa.data, motivoPerda: etapa.data === "PERDIDO" && motivo.success ? motivo.data : null },
     });
     await confirmarPreDossie(tx, guardada.etapa, guardada.eventoId);
     return guardada;
+  }).catch((error: unknown) => {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") return null;
+    throw error;
   });
 
   if (!resultado) falhar({}, "alterado");
@@ -156,66 +166,21 @@ export async function moverOportunidade(form: FormData) {
 }
 
 export async function apagarOportunidade(form: FormData) {
-  await autorizar();
-  const id = valor(form, "id");
-  if (!id) falhar();
-  await db.$transaction(async (tx) => {
-    await bloquearOportunidade(tx, id);
-    await tx.oportunidade.deleteMany({ where: { id } });
-  });
-  atualizar();
-  redirect(urlPipeline({ apagado: "1" }));
-}
-
-const clienteSchema = z.object({
-  nome: z.string().trim().min(1).max(5000),
-  telemovel: opcional,
-  email: z.union([z.email(), z.literal("")]),
-});
-
-export async function criarClienteDoLead(form: FormData) {
   const membro = await autorizar();
   const id = valor(form, "id");
-  const campos = ["nome", "telemovel", "email"] as const;
-  const parsed = clienteSchema.safeParse(Object.fromEntries(campos.map((chave) => [chave, valor(form, chave)])));
-  if (!id || !parsed.success) falhar({ cliente: id });
-
-  const resultado = await db.$transaction(async (tx) => {
-    const lead = await bloquearOportunidade(tx, id);
-    if (!lead) return null;
-    if (lead.clienteId) return lead;
-
-    // Usa o mesmo bloqueio da criação de clientes para reservar o código K-xxxx.
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(21892027)`;
-    const [codigos, parceiro] = await Promise.all([
-      tx.cliente.findMany({ select: { codigo: true } }),
-      lead.parceiroId
-        ? tx.parceiro.findUnique({ where: { id: lead.parceiroId }, select: { nome: true } })
-        : null,
-    ]);
-    const ultimo = codigos.reduce((maior, c) => Math.max(maior, Number(/^K-(\d+)$/.exec(c.codigo)?.[1] ?? 0)), 0);
-    const cliente = await tx.cliente.create({
-      data: {
-        codigo: `K-${String(ultimo + 1).padStart(4, "0")}`,
-        nome: parsed.data.nome,
-        telemovel: parsed.data.telemovel || null,
-        email: parsed.data.email || null,
-        nivel: "Novo",
-        origem: lead.origem,
-        recomendadoPor: parceiro?.nome,
-        parceiroOrigemId: lead.parceiroId,
-      },
-      select: { id: true },
-    });
+  if (!id) falhar();
+  const apagada = await db.$transaction(async (tx) => {
+    await bloquearOportunidade(tx, id);
+    const { count } = await tx.oportunidade.deleteMany({ where: { id } });
+    if (!count) return false;
     await tx.registoAuditoria.create({
-      data: { acao: "CRIAR", entidade: "Cliente", entidadeId: cliente.id, membroId: membro.id },
+      data: { membroId: membro.id, acao: "APAGAR", entidade: "Oportunidade", entidadeId: id },
     });
-    return tx.oportunidade.update({ where: { id }, data: { clienteId: cliente.id } });
+    return true;
   });
-
-  if (!resultado) falhar();
-  revalidatePath("/clientes");
-  terminar(id, resultado.etapa, resultado.eventoId);
+  if (!apagada) falhar({}, "alterado");
+  atualizar();
+  redirect(urlPipeline({ apagado: "1" }));
 }
 
 const dossieSchema = z.object({
@@ -235,21 +200,22 @@ export async function criarDossie(form: FormData) {
   ));
   if (!id || !parsed.success) falhar({ dossie: id });
   const dados = parsed.data;
+  const clienteId = valor(form, "clienteId");
+  const [cliente, prospectou] = await Promise.all([
+    db.cliente.findFirst({ where: { id: clienteId, apagadoEm: null }, select: { id: true } }),
+    dados.prospectouId ? db.membro.findUnique({
+      where: { id: dados.prospectouId },
+      select: { ativo: true },
+    }) : null,
+  ]);
 
   const resultado = await db.$transaction(async (tx) => {
-    const lead = await bloquearOportunidade(tx, id);
+    await bloquearOportunidade(tx, id);
+    const lead = await tx.oportunidade.findUnique({ where: { id } });
     if (!lead?.clienteId || (!etapaAberta(lead.etapa) && lead.etapa !== "GANHO")) return null;
     if (lead.eventoId) return lead.eventoId;
-    if (lead.etapa !== valor(form, "etapa") || lead.clienteId !== valor(form, "clienteId")) return null;
-
-    const [cliente, prospectou] = await Promise.all([
-      tx.cliente.findFirst({ where: { id: lead.clienteId, apagadoEm: null }, select: { id: true } }),
-      dados.prospectouId ? tx.membro.findFirst({
-        where: { id: dados.prospectouId, ...(dados.prospectouId === lead.prospectouId ? {} : { ativo: true }) },
-        select: { id: true },
-      }) : true,
-    ]);
-    if (!cliente || !prospectou) return null;
+    if (lead.etapa !== valor(form, "etapa") || lead.clienteId !== clienteId || !cliente ||
+        (dados.prospectouId && (!prospectou || (!prospectou.ativo && dados.prospectouId !== lead.prospectouId)))) return null;
 
     const evento = await tx.evento.create({
       data: {
@@ -265,8 +231,14 @@ export async function criarDossie(form: FormData) {
       },
       select: { id: true },
     });
-    await tx.oportunidade.update({ where: { id }, data: { eventoId: evento.id } });
+    await tx.oportunidade.update({
+      where: { id, AND: { etapa: lead.etapa, clienteId, eventoId: null } },
+      data: { eventoId: evento.id },
+    });
     return evento.id;
+  }).catch((error: unknown) => {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") return null;
+    throw error;
   });
 
   if (!resultado) falhar({ dossie: id });

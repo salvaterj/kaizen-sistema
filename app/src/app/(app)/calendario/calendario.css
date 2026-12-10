@@ -29,14 +29,16 @@
   white-space: nowrap;
 }
 
+.calendario-mobile {
+  display: none;
+}
+
 @media (max-width: 820px) {
-  .calendario-dia {
-    min-height: 62px;
-    padding: 3px;
+  .calendario-desktop {
+    display: none;
   }
-  .calendario-evento {
-    min-height: 18px;
-    padding-inline: 3px;
-    font-size: 10px;
+
+  .calendario-mobile {
+    display: block;
   }
 }

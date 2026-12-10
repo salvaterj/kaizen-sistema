@@ -7,7 +7,7 @@ import { db } from "~/server/db";
 import { diaUtc, hojeLisboa } from "../calendario/datas";
 import { data, dataPt, listasDossie, membroAtual } from "../dossies/lib";
 import { Painel } from "../tarefas/painel";
-import { apagarOportunidade, criarClienteDoLead, criarDossie, guardarOportunidade, moverOportunidade } from "./actions";
+import { apagarOportunidade, criarDossie, guardarOportunidade, moverOportunidade } from "./actions";
 import { etapas, euros, percentagem, situacaoFollowUp, urlPipeline } from "./lib";
 import { Quadro } from "./quadro";
 
@@ -18,13 +18,27 @@ const relacoes = {
 } satisfies Prisma.OportunidadeInclude;
 
 type Oportunidade = Prisma.OportunidadeGetPayload<{ include: typeof relacoes }>;
-type Pesquisa = { erro?: string; guardado?: string; apagado?: string; novo?: string; editar?: string; perder?: string; dossie?: string; cliente?: string; ganho?: string };
+type Pesquisa = {
+  erro?: string;
+  guardado?: string;
+  apagado?: string;
+  novo?: string;
+  editar?: string;
+  apagar?: string;
+  perder?: string;
+  dossie?: string;
+  ganho?: string;
+};
 
 const principal = "inline-flex min-h-11 items-center rounded-md bg-primary px-3 font-medium text-on-primary";
 const botaoCartao = "inline-flex min-h-8 items-center rounded-md border border-line px-2 text-xs hover:border-muted sm:min-h-7";
 
 function nomeLead(p: Oportunidade) {
   return p.cliente?.nome ?? p.nomeLead ?? "Lead sem nome";
+}
+
+function urlNovoCliente(p: Oportunidade) {
+  return `/clientes/novo?${new URLSearchParams({ nome: p.nomeLead ?? "", oportunidade: p.id })}`;
 }
 
 function Rodape({ acao, cancelar = "/pipeline" }: { acao: string; cancelar?: string }) {
@@ -39,7 +53,7 @@ function Rodape({ acao, cancelar = "/pipeline" }: { acao: string; cancelar?: str
 function Erro({ erro }: { erro?: string }) {
   if (!erro) return null;
   const mensagem = erro === "motivo" ? "Indique o motivo da perda." :
-    erro === "alterado" ? "A oportunidade mudou. Escolha novamente a etapa." :
+    erro === "alterado" ? "A oportunidade foi alterada ou apagada. Reveja os dados antes de continuar." :
       "Verifique os campos e as ligações do formulário.";
   return <p role="alert" className="my-3 rounded-md bg-red-bg p-3 text-red">{mensagem}</p>;
 }
@@ -66,6 +80,15 @@ async function FormularioLead({ p, hoje, atual, erro }: { p?: Oportunidade; hoje
   return (
     <Painel titulo={p ? `Oportunidade n.º ${p.numero}` : "Novo lead"} fechar="/pipeline">
       <Erro erro={erro} />
+      {p && (
+        <div className="mb-4 flex flex-wrap items-center gap-2">
+          <Link href={`/modelos/escrever?${new URLSearchParams({ oportunidade: p.id })}`} className={botaoCartao}>
+            Escrever mensagem
+          </Link>
+          {!p.clienteId && <Link href={urlNovoCliente(p)} className={botaoCartao}>Criar cliente e associar à oportunidade</Link>}
+          <Link href={urlPipeline({ apagar: p.id })} replace scroll={false} className={`${botaoCartao} text-red`}>Apagar</Link>
+        </div>
+      )}
       <form action={guardarOportunidade} className="form-seccoes">
         {p && (
           <>
@@ -123,16 +146,21 @@ async function FormularioLead({ p, hoje, atual, erro }: { p?: Oportunidade; hoje
         <label className="campo cheio">Notas<textarea name="notas" maxLength={5000} defaultValue={p?.notas ?? ""} /></label>
         <Rodape acao="Guardar oportunidade" />
       </form>
-      {p && (
-        <details className="mt-6 border-t border-line pt-3 text-red">
-          <summary className="cursor-pointer">Apagar oportunidade</summary>
-          <form action={apagarOportunidade} className="mt-2 flex flex-wrap items-center gap-3">
-            <input type="hidden" name="id" value={p.id} />
-            <p>Confirma que quer apagar esta oportunidade?</p>
-            <button className="rounded-md bg-red-bg px-3 py-2 font-medium">Confirmar</button>
-          </form>
-        </details>
-      )}
+    </Painel>
+  );
+}
+
+function ConfirmarEliminacao({ p }: { p: Oportunidade }) {
+  const editar = urlPipeline({ editar: p.id });
+  return (
+    <Painel fechar={editar} titulo="Apagar oportunidade">
+      <p>Quer apagar a oportunidade n.º {p.numero} de {nomeLead(p)}?</p>
+      <form action={apagarOportunidade} className="mt-4 flex flex-wrap justify-end gap-2">
+        <input type="hidden" name="id" value={p.id} />
+        <Link href={editar} replace scroll={false}
+          className="inline-flex min-h-11 items-center rounded-md border border-line px-3">Cancelar</Link>
+        <button className="min-h-11 rounded-md bg-red-bg px-3 font-semibold text-red" type="submit">Apagar oportunidade</button>
+      </form>
     </Painel>
   );
 }
@@ -191,7 +219,7 @@ function Cartao({ p, hoje, probabilidade }: { p: Oportunidade; hoje: Date; proba
           </>
         )}
         {p.evento && <Link href={`/dossies/${p.evento.id}`} className={botaoCartao}>Dossiê #{p.evento.numero}</Link>}
-        {!p.clienteId && <Link href={urlPipeline({ cliente: p.id })} scroll={false} className={botaoCartao}>Criar cliente</Link>}
+        {!p.clienteId && <Link href={urlNovoCliente(p)} className={botaoCartao}>Criar cliente e associar à oportunidade</Link>}
         {!p.eventoId && p.clienteId && !p.cliente?.apagadoEm && p.etapa !== "PERDIDO" && (
           <Link href={urlPipeline({ dossie: p.id })} scroll={false} className={botaoCartao}>{aberta ? "Pré-dossiê" : "Criar dossiê"}</Link>
         )}
@@ -260,21 +288,14 @@ async function Conversao({ p, hoje, atual, erro }: { p: Oportunidade; hoje: stri
   );
 }
 
-function ClienteDoLead({ p, erro }: { p: Oportunidade; erro?: string }) {
+function ClienteDoLead({ p }: { p: Oportunidade }) {
   return (
     <Painel fechar="/pipeline" titulo="Criar e associar cliente">
-      <Erro erro={erro} />
-      <form action={criarClienteDoLead} className="form-seccoes">
-        <input type="hidden" name="id" value={p.id} />
-        <h3 className="grupo">Ficha do cliente</h3>
-        <label className="campo cheio">Nome<input name="nome" maxLength={5000} defaultValue={p.nomeLead ?? ""} required /></label>
-        <label className="campo">Telemóvel<input name="telemovel" type="tel" maxLength={5000} /></label>
-        <label className="campo">Email<input name="email" type="email" /></label>
-        <p className="col-span-full text-sm text-muted">
-          Já tem ficha? <Link href={urlPipeline({ editar: p.id })} replace scroll={false} className="underline">Associar um cliente existente</Link>
-        </p>
-        <Rodape acao="Criar cliente" />
-      </form>
+      <p>Associe um cliente a {nomeLead(p)} para criar o dossiê.</p>
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <Link href={urlNovoCliente(p)} className={principal}>Criar cliente e associar à oportunidade</Link>
+        <Link href={urlPipeline({ editar: p.id })} replace scroll={false} className="underline">Associar um cliente existente</Link>
+      </div>
     </Painel>
   );
 }
@@ -282,9 +303,10 @@ function ClienteDoLead({ p, erro }: { p: Oportunidade; erro?: string }) {
 function FormularioPipeline({ params, p, hoje, atual }: { params: Pesquisa; p?: Oportunidade; hoje: string; atual: string }) {
   if (params.novo === "1" || p && params.editar === p.id) return <FormularioLead p={p} hoje={hoje} atual={atual} erro={params.erro} />;
   if (!p) return null;
+  if (params.apagar === p.id) return <ConfirmarEliminacao p={p} />;
   if (params.perder === p.id && p.etapa !== "PERDIDO") return <Perda p={p} erro={params.erro} />;
-  if ((params.cliente === p.id || params.ganho === p.id && p.etapa === "GANHO") && !p.clienteId) {
-    return <ClienteDoLead p={p} erro={params.erro} />;
+  if (params.ganho === p.id && p.etapa === "GANHO" && !p.clienteId) {
+    return <ClienteDoLead p={p} />;
   }
   if ((params.dossie === p.id || params.ganho === p.id && p.etapa === "GANHO") && p.cliente && !p.cliente.apagadoEm && !p.eventoId && p.etapa !== "PERDIDO") {
     return <Conversao p={p} hoje={hoje} atual={atual} erro={params.erro} />;
@@ -306,7 +328,7 @@ export default async function Pipeline({ searchParams }: { searchParams: Promise
   const datas = diaUtc(hoje);
   const probabilidades = probabilidadesEtapa(parametros);
   const resumo = resumoPipeline(oportunidades, probabilidades);
-  const id = params.editar || params.perder || params.cliente || params.dossie || params.ganho;
+  const id = params.editar || params.apagar || params.perder || params.dossie || params.ganho;
   const selecionada = oportunidades.find((p) => p.id === id);
   const formulario = FormularioPipeline({ params, p: selecionada, hoje, atual: membro.id });
 

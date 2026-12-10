@@ -15,6 +15,7 @@ export const metadata = { title: "Calendário" };
 const diasSemana = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
 const mesPt = new Intl.DateTimeFormat("pt-PT", { month: "long", year: "numeric", timeZone: "UTC" });
 const diaPt = new Intl.DateTimeFormat("pt-PT", { dateStyle: "long", timeZone: "UTC" });
+const diaAgendaPt = new Intl.DateTimeFormat("pt-PT", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
 const curto = new Intl.DateTimeFormat("pt-PT", { day: "numeric", month: "short", timeZone: "UTC" });
 const botao = "inline-flex min-h-11 items-center justify-center rounded-md border border-line bg-surface px-3 font-medium";
 const tons: Record<EstadoDossie, string> = {
@@ -156,7 +157,8 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
     }),
     db.tarefa.findMany({
       where: { responsavelId: membro.id, feito: false, vencimento: { gte: inicio, lt: fim } },
-      select: { id: true, vencimento: true },
+      select: { id: true, titulo: true, vencimento: true },
+      orderBy: [{ titulo: "asc" }, { id: "asc" }],
     }),
   ]);
 
@@ -166,6 +168,20 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
     return { ...evento, estado, feitos, rotulo: `#${evento.numero} · ${evento.ocasiao ?? "Evento"} · ${evento.cliente.nome}` };
   });
   const agenda = listagem.filter((e) => e.dataInicio < fimMes && (e.dataFim ?? e.dataInicio) >= primeiro);
+  const dias = Array.from({ length: 42 }, (_, indice) => {
+    const dia = new Date(inicio.getTime() + indice * UM_DIA);
+    const chave = data(dia);
+    return {
+      dia,
+      chave,
+      diaDoMes: dia >= primeiro && dia < fimMes,
+      eventosDoDia: listagem.filter((e) => e.dataInicio <= dia && (e.dataFim ?? e.dataInicio) >= dia),
+      tarefasDoDia: tarefas.filter((t) => data(t.vencimento) === chave),
+    };
+  });
+  const agendaPorDia = dias.filter(({ chave, diaDoMes, eventosDoDia, tarefasDoDia }) =>
+    diaDoMes && (chave === hoje || eventosDoDia.length > 0 || tarefasDoDia.length > 0),
+  );
   const anterior = data(desvioMes(-1)).slice(0, 7);
   const seguinte = data(fimMes).slice(0, 7);
   const fechar = urlCalendario(mes, meus);
@@ -173,14 +189,14 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
   return (
     <main>
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="capitalize">{mesPt.format(primeiro)}</h1>
+        <h1 className="first-letter:uppercase">{mesPt.format(primeiro)}</h1>
         <nav className="flex gap-2" aria-label="Navegar por mês">
           {anterior >= "1900-01" && <Link className={botao} href={urlCalendario(anterior, meus)} aria-label="Mês anterior">‹</Link>}
           <Link className={botao} href={urlCalendario(hoje.slice(0, 7), meus)}>Hoje</Link>
           {seguinte <= "9998-12" && <Link className={botao} href={urlCalendario(seguinte, meus)} aria-label="Mês seguinte">›</Link>}
         </nav>
       </header>
-      <p className="my-2 text-sm text-muted">
+      <p className="calendario-desktop my-2 text-sm text-muted">
         Os pontos assinalam as suas tarefas. {editar && "Para criar um dossiê, selecione o dia no calendário."}
       </p>
       {editar && (
@@ -189,18 +205,13 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
           <Link href={urlCalendario(mes, meus, hoje)} scroll={false} className="ml-auto" style={{ background: "var(--primary)", color: "var(--on-primary)" }}>Novo dossiê</Link>
         </div>
       )}
-      <div className="overflow-hidden rounded-lg bg-surface shadow-elev" role="region" aria-label="Calendário mensal">
+      <div className="calendario-desktop overflow-hidden rounded-lg bg-surface shadow-elev" role="region" aria-label="Calendário mensal">
         <div className="calendario-semana bg-sunk text-center text-xs text-muted">
           {diasSemana.map((nome) => <span className="py-2" key={nome}>{nome}</span>)}
         </div>
         <div className="calendario-grelha">
-          {Array.from({ length: 42 }, (_, indice) => {
-            const dia = new Date(inicio.getTime() + indice * UM_DIA);
-            const chave = data(dia);
+          {dias.map(({ dia, chave, diaDoMes, eventosDoDia, tarefasDoDia }) => {
             const dataExtenso = diaPt.format(dia);
-            const diaDoMes = dia.getUTCMonth() === primeiro.getUTCMonth();
-            const eventosDoDia = listagem.filter((e) => e.dataInicio <= dia && (e.dataFim ?? e.dataInicio) >= dia);
-            const tarefasDoDia = tarefas.filter((t) => data(t.vencimento) === chave);
             const rotulo = `${tarefasDoDia.length} ${tarefasDoDia.length === 1 ? "tarefa" : "tarefas"} em ${dataExtenso}`;
             const classeNumero = `inline-flex min-h-6 min-w-6 items-center justify-center rounded-md px-1 text-xs font-medium tabular-nums ${
               chave === hoje ? "bg-primary text-on-primary" : diaDoMes ? "text-ink" : "text-muted"
@@ -237,7 +248,7 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
           })}
         </div>
       </div>
-      <section className="mt-5">
+      <section className="calendario-desktop mt-5">
         <h2 className="secao-rotulo">Agenda do mês</h2>
         {agenda.length ? (
           <ul className="divide-y divide-line rounded-lg bg-surface shadow-elev">
@@ -264,6 +275,58 @@ export default async function Calendario({ searchParams }: { searchParams: Promi
             ))}
           </ul>
         ) : <p className="rounded-lg bg-surface p-4 text-sm text-muted shadow-elev">Sem eventos neste mês.</p>}
+      </section>
+      <section className="calendario-mobile mt-4" aria-labelledby="agenda-por-dia">
+        <h2 id="agenda-por-dia" className="secao-rotulo">Agenda por dia</h2>
+        {agendaPorDia.length > 0 ? (
+          <div className="space-y-3">
+            {agendaPorDia.map(({ dia, chave, eventosDoDia, tarefasDoDia }) => (
+              <section key={chave} className="rounded-lg bg-surface shadow-elev">
+                <header className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b border-line px-3 py-2">
+                  <h3 className="flex flex-wrap items-center gap-2">
+                    <time dateTime={chave} className="first-letter:uppercase" aria-current={chave === hoje ? "date" : undefined}>
+                      {diaAgendaPt.format(dia)}
+                    </time>
+                    {chave === hoje && <span className="rounded-md bg-primary px-2 py-0.5 text-xs text-on-primary">Hoje</span>}
+                  </h3>
+                  {editar && (
+                    <Link href={urlCalendario(mes, meus, chave)} scroll={false}
+                      className="inline-flex min-h-11 items-center text-sm underline"
+                      aria-label={`Novo dossiê para ${diaPt.format(dia)}`}>
+                      Novo dossiê
+                    </Link>
+                  )}
+                </header>
+                <ul className="divide-y divide-line">
+                  {eventosDoDia.map((e) => (
+                    <li key={e.id}>
+                      <Link href={`/dossies/${e.id}`} className="block px-3 py-2.5 hover:bg-sunk">
+                        <p className="wrap-anywhere font-medium">{e.rotulo}</p>
+                        <p className="wrap-anywhere text-sm text-muted">
+                          {[e.horario, e.cidade, e.chef?.nome && `Chef ${e.chef.nome}`].filter(Boolean).join(" · ")}
+                        </p>
+                        <div className="mt-1 flex flex-wrap items-center gap-2">
+                          {e.estado && <span className={`rounded-md px-2 py-1 text-xs font-medium ${tons[e.estado]}`}>{e.estado}</span>}
+                          <Prontidao marcados={e.feitos} total={editar ? 5 : 4} />
+                        </div>
+                      </Link>
+                    </li>
+                  ))}
+                  {tarefasDoDia.map((t) => (
+                    <li key={t.id}>
+                      <Link href={editar ? urlTarefas({ abrir: t.id }) : urlTarefas({ dia: chave })}
+                        className="block min-h-11 px-3 py-2.5 hover:bg-sunk">
+                        <span className="block text-xs text-muted">Tarefa</span>
+                        <span className="wrap-anywhere font-medium">{t.titulo}</span>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+                {!eventosDoDia.length && !tarefasDoDia.length && <p className="px-3 py-2 text-sm text-muted">Sem eventos ou tarefas.</p>}
+              </section>
+            ))}
+          </div>
+        ) : <p className="rounded-lg bg-surface p-4 text-sm text-muted shadow-elev">Sem eventos ou tarefas neste mês.</p>}
       </section>
       {novoDia && <FormularioDia key={novoDia} inicio={novoDia} fechar={fechar} atual={membro.id} />}
     </main>

@@ -46,31 +46,28 @@ export async function guardarTarefa(contexto: ContextoTarefas, form: FormData) {
   if (!parsed.success || (id && parentId)) terminar(origem, "dados");
 
   const dados = parsed.data;
-  const existente = id ? await db.tarefa.findFirst({ where: { id, ...visiveis } }) : null;
-  if (id && !existente) terminar(contexto, "acesso");
-
-  const [responsavel, parent, evento, cliente] = await Promise.all([
-    db.membro.findFirst({
-      where: { id: dados.responsavelId, ...(dados.responsavelId === existente?.responsavelId ? {} : { ativo: true }) },
-      select: { id: true },
-    }),
-    parentId ? db.tarefa.findFirst({
-      where: { id: parentId, parentId: null, feito: false, ...visiveis },
-      select: { id: true },
+  const [existente, responsavel, evento, cliente] = await Promise.all([
+    id ? db.tarefa.findFirst({
+      where: { id, ...visiveis },
+      select: { responsavelId: true, eventoId: true, clienteId: true },
     }) : null,
+    db.membro.findUnique({ where: { id: dados.responsavelId }, select: { ativo: true } }),
     dados.eventoId ? db.evento.findUnique({
       where: { id: dados.eventoId },
       select: { clienteId: true },
     }) : null,
-    dados.clienteId ? db.cliente.findFirst({
-      where: { id: dados.clienteId, ...(dados.clienteId === existente?.clienteId ? {} : { apagadoEm: null }) },
-      select: { id: true },
+    dados.clienteId ? db.cliente.findUnique({
+      where: { id: dados.clienteId },
+      select: { apagadoEm: true },
     }) : null,
   ]);
 
+  if (id && !existente) terminar(contexto, "acesso");
+  const responsavelInvalido = !responsavel || (!responsavel.ativo && dados.responsavelId !== existente?.responsavelId);
+  const clienteInvalido = dados.clienteId && (!cliente || (cliente.apagadoEm && dados.clienteId !== existente?.clienteId));
   const ligacaoInvalida = evento && dados.clienteId && evento.clienteId !== dados.clienteId &&
-    (dados.eventoId !== existente?.eventoId || dados.clienteId !== existente.clienteId);
-  if (!responsavel || (parentId && !parent) || (dados.eventoId && !evento) || (dados.clienteId && !cliente) || ligacaoInvalida) {
+    (dados.eventoId !== existente?.eventoId || dados.clienteId !== existente?.clienteId);
+  if (responsavelInvalido || clienteInvalido || (dados.eventoId && !evento) || ligacaoInvalida) {
     terminar(origem, "dados");
   }
 
@@ -86,20 +83,20 @@ export async function guardarTarefa(contexto: ContextoTarefas, form: FormData) {
   if (id) {
     const alteradas = await db.tarefa.updateMany({ where: { id, ...visiveis }, data });
     if (!alteradas.count) terminar(contexto, "acesso");
-  } else {
+  } else if (parentId) {
     const criada = await db.$transaction(async (tx) => {
-      if (parentId) {
-        // Mantém a tarefa principal aberta e bloqueada até a subtarefa ser criada.
-        const principal = await tx.tarefa.updateMany({
-          where: { id: parentId, parentId: null, feito: false, ...visiveis },
-          data: { feito: false },
-        });
-        if (!principal.count) return false;
-      }
-      await tx.tarefa.create({ data: { ...data, criadoPorId: membro.id, parentId: parentId || null } });
+      // Valida e bloqueia a tarefa principal até a subtarefa ser criada.
+      const principal = await tx.tarefa.updateMany({
+        where: { id: parentId, parentId: null, feito: false, ...visiveis },
+        data: { feito: false },
+      });
+      if (!principal.count) return false;
+      await tx.tarefa.create({ data: { ...data, criadoPorId: membro.id, parentId } });
       return true;
     });
     if (!criada) terminar(contexto, "dados");
+  } else {
+    await db.tarefa.create({ data: { ...data, criadoPorId: membro.id } });
   }
   terminar(contexto);
 }
