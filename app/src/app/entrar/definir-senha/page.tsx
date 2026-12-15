@@ -9,7 +9,9 @@ export default async function DefinirSenha({ searchParams }: { searchParams: Pro
     <main className="flex min-h-dvh items-center justify-center px-4">
       <div className="w-full max-w-sm rounded-lg bg-surface p-8 shadow-elev">
         <h1 className="text-3xl">Definir senha</h1>
-        {erro === "link" ? (
+        {erro === "usado" ? (
+          <p role="alert" className="mt-4">Este link já foi usado ou foi substituído por um mais recente. Se acabou de definir a senha, já pode entrar com o seu email e essa senha.</p>
+        ) : erro === "link" ? (
           <p role="alert" className="mt-4">Este link é inválido ou expirou. Peça outro à direção.</p>
         ) : (
           <>

@@ -18,7 +18,8 @@ export async function definirSenha(formData: FormData) {
     where: { tokenHash },
     select: { usadoEm: true, expiraEm: true, membro: { select: { ativo: true } } },
   });
-  if (!disponivel || disponivel.usadoEm || disponivel.expiraEm <= new Date() || !disponivel.membro.ativo) {
+  if (disponivel?.usadoEm) redirect("/entrar/definir-senha?erro=usado");
+  if (!disponivel || disponivel.expiraEm <= new Date() || !disponivel.membro.ativo) {
     redirect("/entrar/definir-senha?erro=link");
   }
   let senhaHash: string;
@@ -30,12 +31,14 @@ export async function definirSenha(formData: FormData) {
   const sucesso = await db.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(21892026)`;
     const registro = await tx.redefinicaoSenha.findUnique({ where: { tokenHash }, include: { membro: true } });
-    if (!registro || registro.usadoEm || registro.expiraEm <= new Date() || !registro.membro.ativo) return false;
+    if (!registro || registro.expiraEm <= new Date() || !registro.membro.ativo) return "link";
+    if (registro.usadoEm) return "usado";
     await tx.redefinicaoSenha.updateMany({ where: { membroId: registro.membroId, usadoEm: null }, data: { usadoEm: new Date() } });
     await tx.membro.update({ where: { id: registro.membroId }, data: { senhaHash, sessaoVersao: { increment: 1 }, tentativas: 0, bloqueadoAte: null } });
-    return true;
+    return "ok";
   }, { timeout: 30000, maxWait: 10000 });
   esquecerMembros();
-  if (!sucesso) redirect("/entrar/definir-senha?erro=link");
+  if (sucesso === "usado") redirect("/entrar/definir-senha?erro=usado");
+  if (sucesso !== "ok") redirect("/entrar/definir-senha?erro=link");
   redirect("/entrar?senha=1");
 }

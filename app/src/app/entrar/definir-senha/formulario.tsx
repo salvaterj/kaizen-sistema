@@ -1,7 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useFormStatus } from "react-dom";
 import { definirSenha } from "./actions";
+
+function Guardar() {
+  const { pending } = useFormStatus();
+  return <button disabled={pending} className="mt-2 min-h-11 rounded-md bg-primary text-on-primary disabled:opacity-60">{pending ? "A guardar…" : "Guardar senha"}</button>;
+}
 
 export function FormularioSenha({ tokenInicial }: { tokenInicial?: string }) {
   const [token, setToken] = useState(tokenInicial ?? "");
@@ -20,6 +26,6 @@ export function FormularioSenha({ tokenInicial }: { tokenInicial?: string }) {
     <input id="senha" name="senha" type="password" minLength={12} maxLength={256} required autoComplete="new-password" className="min-h-11 rounded-md bg-sunk px-3" />
     <label htmlFor="confirmacao">Confirmar senha</label>
     <input id="confirmacao" name="confirmacao" type="password" minLength={12} maxLength={256} required autoComplete="new-password" className="min-h-11 rounded-md bg-sunk px-3" />
-    <button className="mt-2 min-h-11 rounded-md bg-primary text-on-primary">Guardar senha</button>
+    <Guardar />
   </form>;
 }
